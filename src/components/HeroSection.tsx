@@ -3,7 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronRight, MonitorPlay, BarChart, DollarSign } from 'lucide-react';
+import { ChevronRight, BarChart, DollarSign, Instagram, Tiktok } from 'lucide-react';
 
 const HeroSection = () => {
   return (
@@ -18,6 +18,10 @@ const HeroSection = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-8 animate-fade-in">
             <div>
+              <div className="flex justify-center lg:justify-start gap-6 mb-6">
+                <Instagram className="h-16 w-16 text-pink-600" />
+                <Tiktok className="h-16 w-16 text-black" />
+              </div>
               <h1 className="mb-6 text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
                 Connect Brands with <span className="text-brand-600">Creators</span> that Drive Results
               </h1>
@@ -46,16 +50,16 @@ const HeroSection = () => {
                 <span className="text-gray-700">Pay per 1,000 views</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-full bg-blue-100">
-                  <MonitorPlay className="h-5 w-5 text-blue-600" />
+                <div className="p-2 rounded-full bg-pink-100">
+                  <Instagram className="h-5 w-5 text-pink-600" />
                 </div>
-                <span className="text-gray-700">Real-time analytics</span>
+                <span className="text-gray-700">Instagram Integration</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-full bg-amber-100">
-                  <DollarSign className="h-5 w-5 text-amber-600" />
+                <div className="p-2 rounded-full bg-black bg-opacity-10">
+                  <Tiktok className="h-5 w-5 text-black" />
                 </div>
-                <span className="text-gray-700">No upfront costs</span>
+                <span className="text-gray-700">TikTok Integration</span>
               </div>
             </div>
           </div>

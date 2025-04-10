@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import HeroSection from '@/components/HeroSection';
@@ -7,14 +7,23 @@ import HowItWorks from '@/components/HowItWorks';
 import FeaturesSection from '@/components/FeaturesSection';
 import TestimonialsSection from '@/components/TestimonialsSection';
 import CtaSection from '@/components/CtaSection';
-import { mockOpportunities } from '@/data/mockOpportunities';
 import OpportunityCard from '@/components/OpportunityCard';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { fetchOpportunities } from '@/services/opportunityService';
+import { Opportunity } from '@/types/database.types';
+import { useQuery } from '@tanstack/react-query';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const Index = () => {
-  const featuredOpportunities = mockOpportunities.slice(0, 3);
+  const { data: opportunities, isLoading, error } = useQuery({
+    queryKey: ['opportunities', 'featured'],
+    queryFn: async () => {
+      const allOpportunities = await fetchOpportunities();
+      return allOpportunities.slice(0, 3); // Show only 3 for the featured section
+    },
+  });
   
   return (
     <div className="min-h-screen flex flex-col">
@@ -42,11 +51,35 @@ const Index = () => {
               </Link>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {featuredOpportunities.map((opportunity) => (
-                <OpportunityCard key={opportunity.id} {...opportunity} />
-              ))}
-            </div>
+            {isLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="border rounded-lg p-6">
+                    <Skeleton className="h-6 w-3/4 mb-4" />
+                    <Skeleton className="h-4 w-1/2 mb-2" />
+                    <Skeleton className="h-24 w-full mb-4" />
+                    <Skeleton className="h-8 w-28 mt-4" />
+                  </div>
+                ))}
+              </div>
+            ) : error ? (
+              <div className="text-center py-12">
+                <p className="text-red-500">Failed to load opportunities. Please try again later.</p>
+              </div>
+            ) : opportunities && opportunities.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {opportunities.map((opportunity) => (
+                  <OpportunityCard key={opportunity.id} {...opportunity} />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <p className="text-gray-500">No opportunities available at the moment.</p>
+                <Link to="/create-opportunity" className="mt-4 inline-block">
+                  <Button>Create an Opportunity</Button>
+                </Link>
+              </div>
+            )}
             
             <div className="mt-12 text-center md:hidden">
               <Link to="/opportunities">

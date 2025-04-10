@@ -31,11 +31,13 @@ const Navbar = () => {
           <span className="font-bold text-xl text-gray-900">EyeBounty</span>
         </Link>
         
-        <div className="hidden md:flex items-center gap-6">
-          <Link to="/opportunities" className="text-gray-700 hover:text-gray-900">Opportunities</Link>
-          <Link to="/how-it-works" className="text-gray-700 hover:text-gray-900">How It Works</Link>
-          <Link to="/about" className="text-gray-700 hover:text-gray-900">About</Link>
-        </div>
+        {!user && (
+          <div className="hidden md:flex items-center gap-6">
+            <Link to="/opportunities" className="text-gray-700 hover:text-gray-900">Opportunities</Link>
+            <Link to="/how-it-works" className="text-gray-700 hover:text-gray-900">How It Works</Link>
+            <Link to="/about" className="text-gray-700 hover:text-gray-900">About</Link>
+          </div>
+        )}
         
         <div className="flex items-center gap-3">
           {user ? (
@@ -95,8 +97,8 @@ const Navbar = () => {
         </div>
       </div>
       
-      {/* Mobile menu */}
-      {isMenuOpen && (
+      {/* Mobile menu - only show public links if not logged in */}
+      {isMenuOpen && !user && (
         <div className="md:hidden pt-4 pb-2 border-t mt-4">
           <div className="flex flex-col space-y-3">
             <Link 

@@ -30,8 +30,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from '@/hooks/use-toast';
-import { ChevronLeft, PlusCircle, DollarSign, Tag } from 'lucide-react';
+import { ChevronLeft, PlusCircle, DollarSign, Tag, Upload, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
 
 const opportunitySchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters"),
@@ -56,6 +57,11 @@ const CreateOpportunity = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const [templateVideo, setTemplateVideo] = useState<File | null>(null);
+  const [templateVideoUrl, setTemplateVideoUrl] = useState<string>('');
+  const [productImages, setProductImages] = useState<File[]>([]);
+  const [productImageUrls, setProductImageUrls] = useState<string[]>([]);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -86,11 +92,106 @@ const CreateOpportunity = () => {
     setTags(tags.filter(tag => tag !== tagToRemove));
   };
 
+  const handleVideoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 50 * 1024 * 1024) { // 50MB limit
+        toast({
+          title: "File too large",
+          description: "Template video must be less than 50MB",
+          variant: "destructive",
+        });
+        return;
+      }
+      setTemplateVideo(file);
+    }
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      const newFiles = Array.from(files);
+      if (newFiles.some(file => file.size > 5 * 1024 * 1024)) { // 5MB limit per image
+        toast({
+          title: "File too large",
+          description: "Product images must be less than 5MB each",
+          variant: "destructive",
+        });
+        return;
+      }
+      setProductImages(prev => [...prev, ...newFiles]);
+    }
+  };
+
+  const removeProductImage = (index: number) => {
+    setProductImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const uploadFiles = async () => {
+    if (!user) return { videoUrl: '', imageUrls: [] };
+    
+    let videoUrl = '';
+    const imageUrls: string[] = [];
+    
+    // Upload template video if exists
+    if (templateVideo) {
+      const videoFileName = `${user.id}/${Date.now()}-${templateVideo.name}`;
+      const { data: videoData, error: videoError } = await supabase.storage
+        .from('campaign-assets')
+        .upload(videoFileName, templateVideo);
+      
+      if (videoError) {
+        console.error('Error uploading template video:', videoError);
+        throw videoError;
+      }
+      
+      const { data: videoUrlData } = supabase.storage
+        .from('campaign-assets')
+        .getPublicUrl(videoFileName);
+        
+      videoUrl = videoUrlData.publicUrl;
+      setTemplateVideoUrl(videoUrl);
+    }
+    
+    // Upload product images if they exist
+    for (let i = 0; i < productImages.length; i++) {
+      const file = productImages[i];
+      const fileName = `${user.id}/${Date.now()}-${file.name}`;
+      
+      const { data, error } = await supabase.storage
+        .from('campaign-assets')
+        .upload(fileName, file);
+      
+      if (error) {
+        console.error('Error uploading product image:', error);
+        continue;
+      }
+      
+      const { data: urlData } = supabase.storage
+        .from('campaign-assets')
+        .getPublicUrl(fileName);
+        
+      imageUrls.push(urlData.publicUrl);
+      
+      // Update progress
+      setUploadProgress(Math.round(((i + 1) / productImages.length) * 100));
+    }
+    
+    setProductImageUrls(imageUrls);
+    return { videoUrl, imageUrls };
+  };
+
   const onSubmit = async (data: OpportunityFormValues) => {
     if (!user) return;
     
     setIsSubmitting(true);
     try {
+      // First upload any files
+      const { videoUrl, imageUrls } = await uploadFiles();
+      
+      // Combine sample video URLs (either uploaded or external)
+      const finalVideoUrl = videoUrl || data.sample_video_url || '';
+      
       const newOpportunity = {
         title: data.title,
         brand: user.user_metadata?.name || user.email || 'Brand',
@@ -101,7 +202,8 @@ const CreateOpportunity = () => {
         total_budget: data.total_budget,
         cap_per_creator: data.cap_per_creator,
         tags: tags,
-        sample_video_url: data.sample_video_url || undefined,
+        sample_video_url: finalVideoUrl,
+        product_images: imageUrls,
         status: 'active' as const,
       };
       
@@ -122,6 +224,7 @@ const CreateOpportunity = () => {
       });
     } finally {
       setIsSubmitting(false);
+      setUploadProgress(0);
     }
   };
 
@@ -215,6 +318,7 @@ const CreateOpportunity = () => {
                       )}
                     />
                     
+                    {/* Payment details */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       <FormField
                         control={form.control}
@@ -225,7 +329,22 @@ const CreateOpportunity = () => {
                             <FormControl>
                               <div className="relative">
                                 <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 h-4 w-4" />
-                                <Input type="number" className="pl-8" {...field} />
+                                <Input 
+                                  type="number" 
+                                  className="pl-8" 
+                                  min={1} 
+                                  step={0.1} 
+                                  {...field} 
+                                  onChange={(e) => {
+                                    const value = parseFloat(e.target.value);
+                                    if (value < 1) {
+                                      e.target.value = '1';
+                                      field.onChange(e);
+                                    } else {
+                                      field.onChange(e);
+                                    }
+                                  }}
+                                />
                               </div>
                             </FormControl>
                             <FormDescription>
@@ -277,6 +396,60 @@ const CreateOpportunity = () => {
                       />
                     </div>
                     
+                    {/* Template video upload */}
+                    <div>
+                      <FormLabel>Template Video (Optional)</FormLabel>
+                      <div className="mt-2">
+                        <div className="flex items-center justify-center w-full">
+                          <label
+                            htmlFor="video-upload"
+                            className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100"
+                          >
+                            {templateVideo ? (
+                              <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                <p className="mb-2 text-sm text-gray-500">
+                                  <span className="font-semibold">{templateVideo.name}</span>
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  {(templateVideo.size / (1024 * 1024)).toFixed(2)} MB
+                                </p>
+                                <Button 
+                                  type="button" 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="mt-2"
+                                  onClick={() => setTemplateVideo(null)}
+                                >
+                                  Remove
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                <Upload className="w-8 h-8 mb-2 text-gray-500" />
+                                <p className="mb-2 text-sm text-gray-500">
+                                  <span className="font-semibold">Click to upload</span> or drag and drop
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  MP4, MOV, or other video formats (MAX. 50MB)
+                                </p>
+                              </div>
+                            )}
+                            <input
+                              id="video-upload"
+                              type="file"
+                              className="hidden"
+                              accept="video/*"
+                              onChange={handleVideoUpload}
+                            />
+                          </label>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-2">
+                          Upload a template video to show creators what you're looking for
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {/* Alternative video URL */}
                     <FormField
                       control={form.control}
                       name="sample_video_url"
@@ -287,13 +460,60 @@ const CreateOpportunity = () => {
                             <Input placeholder="https://www.example.com/video" {...field} />
                           </FormControl>
                           <FormDescription>
-                            Link to an example of the content you're looking for
+                            Link to an example of the content you're looking for (if not uploading directly)
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                     
+                    {/* Product photos upload */}
+                    <div>
+                      <FormLabel>Product Photos (Optional)</FormLabel>
+                      <div className="mt-2">
+                        <div className="flex flex-wrap gap-4">
+                          {productImages.map((image, index) => (
+                            <div key={index} className="relative">
+                              <div className="w-24 h-24 border rounded-lg flex items-center justify-center bg-gray-50 overflow-hidden">
+                                <img 
+                                  src={URL.createObjectURL(image)} 
+                                  alt={`Product ${index + 1}`} 
+                                  className="max-w-full max-h-full object-contain" 
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"
+                                onClick={() => removeProductImage(index)}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ))}
+                          
+                          <label
+                            htmlFor="image-upload"
+                            className="w-24 h-24 border-2 border-gray-300 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer bg-gray-50 hover:bg-gray-100"
+                          >
+                            <Upload className="w-6 h-6 text-gray-500 mb-1" />
+                            <span className="text-xs text-gray-500">Add Photos</span>
+                            <input
+                              id="image-upload"
+                              type="file"
+                              className="hidden"
+                              accept="image/*"
+                              multiple
+                              onChange={handleImageUpload}
+                            />
+                          </label>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-2">
+                          Upload product photos for creators to reference (Max 5MB each)
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {/* Tags */}
                     <div>
                       <FormLabel>Tags</FormLabel>
                       <div className="flex items-center space-x-2 mb-2">
@@ -338,9 +558,10 @@ const CreateOpportunity = () => {
                       )}
                     </div>
                     
+                    {/* Submit button */}
                     <div className="pt-4">
                       <Button type="submit" className="w-full" disabled={isSubmitting}>
-                        {isSubmitting ? 'Creating...' : 'Create Opportunity'}
+                        {isSubmitting ? (uploadProgress > 0 ? `Uploading... ${uploadProgress}%` : 'Creating...') : 'Create Opportunity'}
                       </Button>
                     </div>
                   </form>

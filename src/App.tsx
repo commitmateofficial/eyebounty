@@ -15,6 +15,7 @@ import OpportunityDetail from "./pages/OpportunityDetail";
 import CreateOpportunity from "./pages/CreateOpportunity";
 import ApplyOpportunity from "./pages/ApplyOpportunity";
 import HowItWorks from "./pages/HowItWorks";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,6 +36,14 @@ const App = () => (
               element={
                 <AuthRoute>
                   <Dashboard />
+                </AuthRoute>
+              } 
+            />
+            <Route 
+              path="/profile" 
+              element={
+                <AuthRoute>
+                  <Profile />
                 </AuthRoute>
               } 
             />

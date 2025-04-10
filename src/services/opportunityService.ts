@@ -147,3 +147,46 @@ export async function updateApplicationStatus(
 
   return data as Application;
 }
+
+// New function to allow brands to edit their opportunities
+export async function fetchBrandOpportunities(brandId: string): Promise<Opportunity[]> {
+  const { data, error } = await supabase
+    .from('opportunities')
+    .select('*')
+    .eq('brand_id', brandId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching brand opportunities:', error);
+    throw error;
+  }
+
+  return (data || []) as Opportunity[];
+}
+
+// New function to upload content for an application
+export async function uploadApplicationContent(
+  applicationId: string,
+  contentUrl: string,
+  socialMediaLink: string
+): Promise<Application> {
+  const updates = {
+    content_url: contentUrl,
+    social_media_link: socialMediaLink,
+    updated_at: new Date().toISOString(),
+  } as Tables['applications']['Update'];
+
+  const { data, error } = await supabase
+    .from('applications')
+    .update(updates)
+    .eq('id', applicationId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error updating application content:', error);
+    throw error;
+  }
+
+  return data as Application;
+}

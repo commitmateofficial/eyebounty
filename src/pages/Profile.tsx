@@ -1,0 +1,470 @@
+
+import React, { useState, useEffect } from 'react';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+import { useAuth } from '@/context/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from '@/integrations/supabase/client';
+import { fetchApplicationsByCreator } from '@/services/opportunityService';
+import { Upload, User, Edit, TrendingUp, DollarSign, BarChart4, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Application } from '@/types/database.types';
+
+const Profile = () => {
+  const { user, userRole } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [isEditing, setIsEditing] = useState(false);
+  const [userName, setUserName] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Fetch creator applications if user is a creator
+  const { data: applications } = useQuery({
+    queryKey: ['applications', user?.id],
+    queryFn: () => user ? fetchApplicationsByCreator(user.id) : Promise.resolve([]),
+    enabled: !!user && userRole === 'creator',
+  });
+
+  // Calculate creator analytics
+  const pendingApplications = applications?.filter(app => app.status === 'pending') || [];
+  const approvedApplications = applications?.filter(app => app.status === 'approved') || [];
+  const rejectedApplications = applications?.filter(app => app.status === 'rejected') || [];
+  const totalEarnings = approvedApplications.reduce((sum, app) => sum + app.earned_amount, 0);
+  const totalViews = approvedApplications.reduce((sum, app) => sum + app.view_count, 0);
+
+  useEffect(() => {
+    if (user) {
+      setUserName(user.user_metadata?.name || user.email?.split('@')[0] || '');
+      setAvatarUrl(user.user_metadata?.avatar_url || null);
+    }
+  }, [user]);
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "File too large",
+          description: "Avatar must be less than 5MB",
+          variant: "destructive",
+        });
+        return;
+      }
+      setAvatarFile(file);
+      setAvatarUrl(URL.createObjectURL(file));
+    }
+  };
+
+  const handleProfileUpdate = async () => {
+    if (!user) return;
+    
+    setIsLoading(true);
+    try {
+      let newAvatarUrl = user.user_metadata?.avatar_url || null;
+      
+      // Upload avatar if changed
+      if (avatarFile) {
+        const fileName = `avatars/${user.id}/${Date.now()}-${avatarFile.name}`;
+        const { data, error } = await supabase.storage
+          .from('user-assets')
+          .upload(fileName, avatarFile);
+        
+        if (error) throw error;
+        
+        const { data: urlData } = supabase.storage
+          .from('user-assets')
+          .getPublicUrl(fileName);
+          
+        newAvatarUrl = urlData.publicUrl;
+      }
+      
+      // Update user metadata
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          name: userName,
+          avatar_url: newAvatarUrl,
+        },
+      });
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Profile updated",
+        description: "Your profile has been successfully updated.",
+      });
+      
+      setIsEditing(false);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update profile. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!user) {
+    navigate('/login');
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Navbar />
+      
+      <main className="flex-grow py-8 px-4">
+        <div className="container mx-auto max-w-5xl">
+          <div className="flex flex-col lg:flex-row gap-8">
+            {/* Profile card */}
+            <div className="lg:w-1/3">
+              <Card>
+                <CardHeader>
+                  <div className="flex justify-between items-center">
+                    <CardTitle>Profile</CardTitle>
+                    {!isEditing && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => setIsEditing(true)}
+                      >
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit
+                      </Button>
+                    )}
+                  </div>
+                  <CardDescription>
+                    Manage your personal information
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {isEditing ? (
+                    <div className="space-y-6">
+                      <div className="flex flex-col items-center">
+                        <div className="mb-4 relative">
+                          <Avatar className="w-24 h-24">
+                            <AvatarImage src={avatarUrl || ''} />
+                            <AvatarFallback>
+                              <User className="h-12 w-12 text-gray-400" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <label 
+                            htmlFor="avatar-upload" 
+                            className="absolute bottom-0 right-0 bg-brand-500 text-white p-1 rounded-full cursor-pointer"
+                          >
+                            <Upload className="h-4 w-4" />
+                            <input 
+                              id="avatar-upload" 
+                              type="file" 
+                              className="hidden" 
+                              accept="image/*"
+                              onChange={handleAvatarChange}
+                            />
+                          </label>
+                        </div>
+                        <p className="text-sm text-gray-500">
+                          Click the upload icon to change your avatar
+                        </p>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="username">Username</Label>
+                        <Input 
+                          id="username" 
+                          value={userName} 
+                          onChange={(e) => setUserName(e.target.value)} 
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="email">Email</Label>
+                        <Input 
+                          id="email" 
+                          value={user.email || ''} 
+                          disabled 
+                          className="bg-gray-50"
+                        />
+                        <p className="text-xs text-gray-500">
+                          Email cannot be changed
+                        </p>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>Account Type</Label>
+                        <Input 
+                          value={userRole === 'brand' ? 'Brand Account' : 'Creator Account'} 
+                          disabled 
+                          className="bg-gray-50"
+                        />
+                        <p className="text-xs text-gray-500">
+                          Account type cannot be changed
+                        </p>
+                      </div>
+                      
+                      <div className="flex gap-3 pt-4">
+                        <Button
+                          onClick={handleProfileUpdate}
+                          disabled={isLoading}
+                        >
+                          {isLoading ? 'Saving...' : 'Save Changes'}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => setIsEditing(false)}
+                          disabled={isLoading}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      <div className="flex flex-col items-center">
+                        <Avatar className="w-24 h-24 mb-4">
+                          <AvatarImage src={avatarUrl || ''} />
+                          <AvatarFallback>
+                            {userName.charAt(0).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <h3 className="text-xl font-medium">{userName}</h3>
+                        <p className="text-gray-500">{user.email}</p>
+                        <div className="mt-2 inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100">
+                          {userRole === 'brand' ? 'Brand Account' : 'Creator Account'}
+                        </div>
+                      </div>
+                      
+                      <div className="border-t pt-4">
+                        <p className="text-sm text-gray-500">
+                          Member since {new Date(user.created_at || Date.now()).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+            
+            {/* Analytics/Dashboard */}
+            <div className="lg:w-2/3">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Analytics Dashboard</CardTitle>
+                  <CardDescription>
+                    Track your performance and activities
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {userRole === 'creator' ? (
+                    <Tabs defaultValue="overview">
+                      <TabsList className="grid grid-cols-3 mb-6">
+                        <TabsTrigger value="overview">Overview</TabsTrigger>
+                        <TabsTrigger value="applications">Applications</TabsTrigger>
+                        <TabsTrigger value="earnings">Earnings</TabsTrigger>
+                      </TabsList>
+                      
+                      <TabsContent value="overview" className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="bg-gray-50 p-4 rounded-lg">
+                            <div className="flex items-center gap-2 mb-2">
+                              <BarChart4 className="h-5 w-5 text-amber-500" />
+                              <h3 className="font-medium">Total Views</h3>
+                            </div>
+                            <p className="text-2xl font-bold">{totalViews.toLocaleString()}</p>
+                          </div>
+                          
+                          <div className="bg-gray-50 p-4 rounded-lg">
+                            <div className="flex items-center gap-2 mb-2">
+                              <DollarSign className="h-5 w-5 text-green-500" />
+                              <h3 className="font-medium">Total Earnings</h3>
+                            </div>
+                            <p className="text-2xl font-bold">${totalEarnings.toLocaleString()}</p>
+                          </div>
+                          
+                          <div className="bg-gray-50 p-4 rounded-lg">
+                            <div className="flex items-center gap-2 mb-2">
+                              <CheckCircle className="h-5 w-5 text-brand-500" />
+                              <h3 className="font-medium">Approved Content</h3>
+                            </div>
+                            <p className="text-2xl font-bold">{approvedApplications.length}</p>
+                          </div>
+                          
+                          <div className="bg-gray-50 p-4 rounded-lg">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Clock className="h-5 w-5 text-blue-500" />
+                              <h3 className="font-medium">Pending Applications</h3>
+                            </div>
+                            <p className="text-2xl font-bold">{pendingApplications.length}</p>
+                          </div>
+                        </div>
+                      </TabsContent>
+                      
+                      <TabsContent value="applications">
+                        <div className="space-y-4">
+                          <h3 className="font-medium text-lg mb-2">Your Applications</h3>
+                          
+                          {applications && applications.length > 0 ? (
+                            <div className="space-y-4">
+                              {applications.map((app) => (
+                                <ApplicationCard 
+                                  key={app.id} 
+                                  application={app} 
+                                />
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-center py-8">
+                              <p className="text-gray-500">You haven't applied to any opportunities yet.</p>
+                              <Button className="mt-4" onClick={() => navigate('/opportunities')}>
+                                Browse Opportunities
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </TabsContent>
+                      
+                      <TabsContent value="earnings">
+                        <div className="space-y-6">
+                          <div className="bg-gray-50 p-6 rounded-lg text-center">
+                            <h3 className="text-xl font-medium mb-2">Total Earnings</h3>
+                            <p className="text-4xl font-bold text-green-600">${totalEarnings.toLocaleString()}</p>
+                          </div>
+                          
+                          <div>
+                            <h3 className="font-medium text-lg mb-4">Earnings Breakdown</h3>
+                            
+                            {approvedApplications.length > 0 ? (
+                              <div className="space-y-4">
+                                {approvedApplications.map((app) => (
+                                  <div key={app.id} className="border rounded-lg p-4">
+                                    <div className="flex justify-between mb-2">
+                                      <h4 className="font-medium">{app.opportunities?.title || 'Opportunity'}</h4>
+                                      <span className="text-green-600 font-medium">${app.earned_amount}</span>
+                                    </div>
+                                    <div className="flex justify-between text-sm text-gray-500">
+                                      <span>{app.view_count.toLocaleString()} views</span>
+                                      <span>Approved on {new Date(app.reviewed_at || '').toLocaleDateString()}</span>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-center py-8">
+                                <p className="text-gray-500">No earnings yet. Get your content approved to start earning!</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </TabsContent>
+                    </Tabs>
+                  ) : (
+                    <Tabs defaultValue="overview">
+                      <TabsList className="grid grid-cols-3 mb-6">
+                        <TabsTrigger value="overview">Overview</TabsTrigger>
+                        <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
+                        <TabsTrigger value="spend">Spend</TabsTrigger>
+                      </TabsList>
+                      
+                      <TabsContent value="overview">
+                        <div className="text-center py-12">
+                          <p className="text-gray-500 mb-4">Brand analytics will be available once you have active campaigns.</p>
+                          <Button onClick={() => navigate('/create-opportunity')}>
+                            Create New Campaign
+                          </Button>
+                        </div>
+                      </TabsContent>
+                      
+                      <TabsContent value="campaigns">
+                        <div className="text-center py-12">
+                          <p className="text-gray-500 mb-4">You haven't created any campaigns yet.</p>
+                          <Button onClick={() => navigate('/create-opportunity')}>
+                            Create New Campaign
+                          </Button>
+                        </div>
+                      </TabsContent>
+                      
+                      <TabsContent value="spend">
+                        <div className="text-center py-12">
+                          <p className="text-gray-500 mb-4">No spend data available yet.</p>
+                          <Button onClick={() => navigate('/create-opportunity')}>
+                            Create New Campaign
+                          </Button>
+                        </div>
+                      </TabsContent>
+                    </Tabs>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </main>
+      
+      <Footer />
+    </div>
+  );
+};
+
+// Application Card component for the creator profile
+const ApplicationCard = ({ application }: { application: Application }) => {
+  const getStatusBadge = () => {
+    switch (application.status) {
+      case 'approved':
+        return <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">Approved</span>;
+      case 'rejected':
+        return <span className="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium">Rejected</span>;
+      default:
+        return <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">Pending</span>;
+    }
+  };
+  
+  return (
+    <div className="border rounded-lg p-4">
+      <div className="flex justify-between mb-2">
+        <h4 className="font-medium">{application.opportunities?.title || 'Opportunity'}</h4>
+        {getStatusBadge()}
+      </div>
+      <div className="text-sm text-gray-500 mb-3">
+        Applied on {new Date(application.applied_at).toLocaleDateString()}
+      </div>
+      <div className="flex justify-between text-sm">
+        <span>Platform: {application.platform}</span>
+        {application.status === 'approved' && (
+          <span className="text-green-600 font-medium">${application.earned_amount.toLocaleString()} earned</span>
+        )}
+      </div>
+      {application.status === 'rejected' && application.notes && (
+        <div className="mt-2 text-sm border-t pt-2">
+          <span className="font-medium">Feedback:</span> {application.notes}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Profile;

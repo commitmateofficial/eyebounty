@@ -1,9 +1,11 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import OpportunityCard from '@/components/OpportunityCard';
-import { mockOpportunities } from '@/data/mockOpportunities';
+import { fetchOpportunities } from '@/services/opportunityService';
+import { Opportunity } from '@/types/database.types';
+import { useQuery } from '@tanstack/react-query';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,29 +17,52 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Search, Filter, Sliders } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const Opportunities = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [minRate, setMinRate] = useState('');
+  const [categories, setCategories] = useState<string[]>([]);
+  
+  const { data: opportunities, isLoading, error } = useQuery({
+    queryKey: ['opportunities'],
+    queryFn: fetchOpportunities,
+  });
+  
+  useEffect(() => {
+    if (opportunities) {
+      // Extract unique categories from all opportunities
+      const allTags = opportunities.flatMap(opp => opp.tags || []);
+      const uniqueCategories = Array.from(new Set(allTags)).filter(Boolean);
+      setCategories(uniqueCategories);
+    }
+  }, [opportunities]);
   
   const filterOpportunities = () => {
-    return mockOpportunities.filter(opportunity => {
-      const matchesSearch = opportunity.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                        opportunity.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                        opportunity.brand.toLowerCase().includes(searchTerm.toLowerCase());
+    if (!opportunities) return [];
+    
+    return opportunities.filter(opportunity => {
+      const matchesSearch = 
+        opportunity.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+        opportunity.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        opportunity.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (opportunity.tags && opportunity.tags.some(tag => 
+          tag.toLowerCase().includes(searchTerm.toLowerCase())
+        ));
       
       const matchesCategory = selectedCategory === '' || 
-                          opportunity.tags.some(tag => tag.toLowerCase() === selectedCategory.toLowerCase());
+        (opportunity.tags && opportunity.tags.some(tag => 
+          tag.toLowerCase() === selectedCategory.toLowerCase()
+        ));
       
-      const matchesRate = minRate === '' || opportunity.paymentRate >= Number(minRate);
+      const matchesRate = minRate === '' || opportunity.payment_rate >= Number(minRate);
       
       return matchesSearch && matchesCategory && matchesRate;
     });
   };
   
   const filteredOpportunities = filterOpportunities();
-  const categories = Array.from(new Set(mockOpportunities.flatMap(opp => opp.tags)));
   
   return (
     <div className="min-h-screen flex flex-col">
@@ -60,7 +85,7 @@ const Opportunities = () => {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                   <Input
-                    placeholder="Search opportunities..."
+                    placeholder="Search by title, description or tags..."
                     className="pl-10"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -89,10 +114,10 @@ const Opportunities = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">Any Rate</SelectItem>
+                    <SelectItem value="1">$1+ per 1k views</SelectItem>
+                    <SelectItem value="3">$3+ per 1k views</SelectItem>
                     <SelectItem value="5">$5+ per 1k views</SelectItem>
-                    <SelectItem value="6">$6+ per 1k views</SelectItem>
-                    <SelectItem value="7">$7+ per 1k views</SelectItem>
-                    <SelectItem value="8">$8+ per 1k views</SelectItem>
+                    <SelectItem value="10">$10+ per 1k views</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -131,7 +156,24 @@ const Opportunities = () => {
             )}
           </div>
           
-          {filteredOpportunities.length > 0 ? (
+          {isLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="border rounded-lg p-6">
+                  <Skeleton className="h-6 w-3/4 mb-4" />
+                  <Skeleton className="h-4 w-1/2 mb-2" />
+                  <Skeleton className="h-24 w-full mb-4" />
+                  <Skeleton className="h-8 w-28 mt-4" />
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <div className="text-center py-12">
+              <h3 className="text-xl font-semibold mb-2">Error loading opportunities</h3>
+              <p className="text-gray-600 mb-6">Please try again later</p>
+              <Button onClick={() => window.location.reload()}>Retry</Button>
+            </div>
+          ) : filteredOpportunities.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredOpportunities.map((opportunity) => (
                 <OpportunityCard key={opportunity.id} {...opportunity} />

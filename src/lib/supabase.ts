@@ -9,6 +9,7 @@ export interface UserMetadata {
   name?: string;
   company?: string;
   bio?: string;
+  avatar_url?: string;
 }
 
 // Helper functions
@@ -20,4 +21,16 @@ export async function getCurrentUser() {
 export async function getUserRole(): Promise<UserRole | null> {
   const { data } = await supabase.auth.getUser();
   return data.user?.user_metadata?.role as UserRole || null;
+}
+
+export async function updateUserProfile(updates: Partial<UserMetadata>) {
+  const { data, error } = await supabase.auth.updateUser({
+    data: updates
+  });
+  
+  if (error) {
+    throw error;
+  }
+  
+  return data.user;
 }

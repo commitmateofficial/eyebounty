@@ -450,6 +450,14 @@ const Profile = () => {
 
 // Application Card component for the creator profile
 const ApplicationCard = ({ application }: { application: ApplicationWithOpportunity }) => {
+  const { data: opportunity } = useQuery({
+    queryKey: ['opportunity', application.opportunity_id],
+    queryFn: () => fetchOpportunityById(application.opportunity_id),
+    enabled: !application.opportunity
+  });
+  
+  const opportunityTitle = application.opportunity?.title || opportunity?.title || 'Loading...';
+  
   const getStatusBadge = () => {
     switch (application.status) {
       case 'approved':
@@ -464,7 +472,7 @@ const ApplicationCard = ({ application }: { application: ApplicationWithOpportun
   return (
     <div className="border rounded-lg p-4">
       <div className="flex justify-between mb-2">
-        <h4 className="font-medium">{application.opportunity?.title || 'Opportunity'}</h4>
+        <h4 className="font-medium">{opportunityTitle}</h4>
         {getStatusBadge()}
       </div>
       <div className="text-sm text-gray-500 mb-3">

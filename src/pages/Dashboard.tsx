@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { fetchBrandOpportunities, fetchApplicationsByCreator } from '@/services/opportunityService';
+import { fetchBrandOpportunities, fetchApplicationsByCreator, fetchOpportunities, fetchOpportunityById } from '@/services/opportunityService';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Plus, BarChart3, Briefcase, FileText } from 'lucide-react';
 import OpportunityCard from '@/components/OpportunityCard';
 import AnalyticsDashboard from '@/components/AnalyticsDashboard';
-import { Application } from '@/types/database.types';
+import { Application, Opportunity } from '@/types/database.types';
 
 const Dashboard = () => {
   const { user, userRole } = useAuth();
@@ -39,6 +39,13 @@ const Dashboard = () => {
     queryKey: ['brandOpportunities', userId],
     queryFn: () => fetchBrandOpportunities(userId),
     enabled: !!userId && userRole === 'brand',
+  });
+
+  // Fetch all opportunities for creators to browse
+  const { data: allOpportunities, isLoading: isLoadingAllOpportunities } = useQuery({
+    queryKey: ['allOpportunities'],
+    queryFn: fetchOpportunities,
+    enabled: !!userId && userRole === 'creator',
   });
 
   // Fetch applications data for creators
@@ -179,19 +186,24 @@ const Dashboard = () => {
           </TabsList>
 
           <TabsContent value="opportunities" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Find Opportunities</CardTitle>
-                <CardDescription>
-                  Browse available brand collaborations
-                </CardDescription>
-              </CardHeader>
-              <CardFooter>
-                <Link to="/opportunities" className="w-full">
-                  <Button className="w-full">Browse Opportunities</Button>
-                </Link>
-              </CardFooter>
-            </Card>
+            <h3 className="text-xl font-semibold mb-4">Available Opportunities</h3>
+            {isLoadingAllOpportunities ? (
+              <div className="flex justify-center p-8">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              </div>
+            ) : allOpportunities && allOpportunities.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {allOpportunities.map((opp) => (
+                  <OpportunityCard key={opp.id} {...opp} />
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="p-6 text-center">
+                  <p className="text-gray-500 mb-4">No opportunities available at the moment.</p>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
           <TabsContent value="myApplications">
@@ -234,6 +246,11 @@ const Dashboard = () => {
 
 // Application Card component
 const ApplicationCard = ({ application }: { application: Application }) => {
+  const { data: opportunity } = useQuery({
+    queryKey: ['opportunity', application.opportunity_id],
+    queryFn: () => fetchOpportunityById(application.opportunity_id),
+  });
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'approved':
@@ -249,7 +266,7 @@ const ApplicationCard = ({ application }: { application: Application }) => {
     <Card>
       <CardHeader className="pb-2">
         <div className="flex justify-between items-center">
-          <CardTitle className="text-lg">{application.opportunity_id}</CardTitle>
+          <CardTitle className="text-lg">{opportunity?.title || 'Loading...'}</CardTitle>
           {getStatusBadge(application.status)}
         </div>
         <CardDescription>

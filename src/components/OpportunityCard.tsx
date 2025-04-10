@@ -11,10 +11,12 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, DollarSign, Users, Edit } from 'lucide-react';
+import { Eye, DollarSign, Users, Edit, CheckCircle, Clock } from 'lucide-react';
 import { Opportunity } from '@/types/database.types';
 import { useAuth } from '@/context/AuthContext';
 import VideoPlayer from './VideoPlayer';
+import { useQuery } from '@tanstack/react-query';
+import { fetchApplicationsByOpportunity } from '@/services/opportunityService';
 
 // Update the OpportunityProps to be more flexible and extend Opportunity
 export interface OpportunityProps extends Partial<Opportunity> {
@@ -58,6 +60,17 @@ const OpportunityCard: React.FC<OpportunityProps> = (props) => {
   const isOwner = userRole === 'brand' && user?.id === brandId;
   const hasMedia = !!videoUrl || (productImages && productImages.length > 0);
 
+  // Fetch applications for this opportunity if user is the owner
+  const { data: applications } = useQuery({
+    queryKey: ['applications', id],
+    queryFn: () => fetchApplicationsByOpportunity(id),
+    enabled: !!isOwner
+  });
+
+  // Count applications by status if available
+  const pendingApplications = applications?.filter(app => app.status === 'pending')?.length || 0;
+  const approvedApplications = applications?.filter(app => app.status === 'approved')?.length || 0;
+
   return (
     <Card className="h-full flex flex-col hover:shadow-md transition-shadow duration-200">
       <CardHeader>
@@ -94,7 +107,21 @@ const OpportunityCard: React.FC<OpportunityProps> = (props) => {
             <span>Cap: ${capPerCreator}/creator</span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 mt-2">
+        
+        {isOwner && applications && applications.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-2 mb-2">
+            <div className="flex items-center gap-1 bg-blue-50 text-blue-600 px-2 py-1 rounded text-xs">
+              <Clock className="h-3 w-3" />
+              <span>{pendingApplications} pending</span>
+            </div>
+            <div className="flex items-center gap-1 bg-green-50 text-green-600 px-2 py-1 rounded text-xs">
+              <CheckCircle className="h-3 w-3" />
+              <span>{approvedApplications} approved</span>
+            </div>
+          </div>
+        )}
+        
+        <div className="flex flex-wrap gap-2 mt-auto">
           {tags.map((tag, index) => (
             <Badge key={index} variant="secondary" className="text-xs">
               {tag}

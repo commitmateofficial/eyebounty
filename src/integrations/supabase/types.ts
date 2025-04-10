@@ -9,7 +9,113 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      applications: {
+        Row: {
+          applied_at: string
+          content_url: string
+          creator_id: string
+          creator_name: string
+          earned_amount: number
+          id: string
+          notes: string | null
+          opportunity_id: string
+          platform: string
+          reviewed_at: string | null
+          status: string
+          updated_at: string
+          view_count: number
+        }
+        Insert: {
+          applied_at?: string
+          content_url: string
+          creator_id: string
+          creator_name: string
+          earned_amount?: number
+          id?: string
+          notes?: string | null
+          opportunity_id: string
+          platform: string
+          reviewed_at?: string | null
+          status: string
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          applied_at?: string
+          content_url?: string
+          creator_id?: string
+          creator_name?: string
+          earned_amount?: number
+          id?: string
+          notes?: string | null
+          opportunity_id?: string
+          platform?: string
+          reviewed_at?: string | null
+          status?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applications_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      opportunities: {
+        Row: {
+          brand: string
+          brand_id: string
+          cap_per_creator: number
+          created_at: string
+          description: string
+          id: string
+          payment_rate: number
+          requirements: string
+          sample_video_url: string | null
+          status: string
+          tags: string[]
+          title: string
+          total_budget: number
+          updated_at: string
+        }
+        Insert: {
+          brand: string
+          brand_id: string
+          cap_per_creator: number
+          created_at?: string
+          description: string
+          id?: string
+          payment_rate: number
+          requirements: string
+          sample_video_url?: string | null
+          status: string
+          tags?: string[]
+          title: string
+          total_budget: number
+          updated_at?: string
+        }
+        Update: {
+          brand?: string
+          brand_id?: string
+          cap_per_creator?: number
+          created_at?: string
+          description?: string
+          id?: string
+          payment_rate?: number
+          requirements?: string
+          sample_video_url?: string | null
+          status?: string
+          tags?: string[]
+          title?: string
+          total_budget?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

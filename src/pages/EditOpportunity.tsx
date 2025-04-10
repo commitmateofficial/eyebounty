@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -30,11 +29,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from '@/hooks/use-toast';
-import { ChevronLeft, PlusCircle, DollarSign, Tag, Upload, X } from 'lucide-react';
+import { ChevronLeft, PlusCircle, DollarSign, Tag, Upload, X, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 import { Opportunity } from '@/types/database.types';
+import VideoPlayer from '@/components/VideoPlayer';
+import ImageGallery from '@/components/ImageGallery';
 
 const opportunitySchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters"),
@@ -62,6 +63,7 @@ const EditOpportunity = () => {
   const [tags, setTags] = useState<string[]>([]);
   const [templateVideo, setTemplateVideo] = useState<File | null>(null);
   const [templateVideoUrl, setTemplateVideoUrl] = useState<string>('');
+  const [removeExistingVideo, setRemoveExistingVideo] = useState(false);
   const [productImages, setProductImages] = useState<File[]>([]);
   const [productImageUrls, setProductImageUrls] = useState<string[]>([]);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -107,6 +109,7 @@ const EditOpportunity = () => {
       });
       setTags(opportunity.tags || []);
       setTemplateVideoUrl(opportunity.sample_video_url || '');
+      setProductImageUrls(opportunity.product_images || []);
     }
   }, [opportunity, form]);
 
@@ -146,7 +149,15 @@ const EditOpportunity = () => {
         return;
       }
       setTemplateVideo(file);
+      setRemoveExistingVideo(true); // Since we're uploading a new video, we'll remove the existing one
     }
+  };
+
+  const handleRemoveVideo = () => {
+    setTemplateVideo(null);
+    setTemplateVideoUrl('');
+    setRemoveExistingVideo(true);
+    form.setValue('sample_video_url', '');
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -167,6 +178,10 @@ const EditOpportunity = () => {
 
   const removeProductImage = (index: number) => {
     setProductImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const removeExistingProductImage = (index: number) => {
+    setProductImageUrls(prev => prev.filter((_, i) => i !== index));
   };
 
   const uploadFiles = async () => {
@@ -192,7 +207,6 @@ const EditOpportunity = () => {
         .getPublicUrl(videoFileName);
         
       videoUrl = videoUrlData.publicUrl;
-      setTemplateVideoUrl(videoUrl);
     }
     
     // Upload product images if they exist
@@ -219,7 +233,6 @@ const EditOpportunity = () => {
       setUploadProgress(Math.round(((i + 1) / productImages.length) * 100));
     }
     
-    setProductImageUrls(imageUrls);
     return { videoUrl, imageUrls };
   };
 
@@ -231,8 +244,16 @@ const EditOpportunity = () => {
       // First upload any files
       const { videoUrl, imageUrls } = await uploadFiles();
       
-      // Combine sample video URLs (either uploaded or external)
-      const finalVideoUrl = videoUrl || data.sample_video_url || templateVideoUrl;
+      // Determine the final video URL
+      let finalVideoUrl = '';
+      if (removeExistingVideo) {
+        finalVideoUrl = videoUrl || data.sample_video_url || '';
+      } else {
+        finalVideoUrl = templateVideoUrl || videoUrl || data.sample_video_url || '';
+      }
+      
+      // Combine existing and new image URLs
+      const allImageUrls = [...productImageUrls, ...imageUrls];
       
       const updatedOpportunity = {
         title: data.title,
@@ -243,6 +264,7 @@ const EditOpportunity = () => {
         cap_per_creator: data.cap_per_creator,
         tags: tags,
         sample_video_url: finalVideoUrl,
+        product_images: allImageUrls,
       };
       
       await updateOpportunity(id, updatedOpportunity);
@@ -446,68 +468,76 @@ const EditOpportunity = () => {
                       />
                     </div>
                     
-                    {/* Template video upload */}
+                    {/* Template video section */}
                     <div>
                       <FormLabel>Template Video (Optional)</FormLabel>
                       <div className="mt-2">
-                        {templateVideoUrl && (
+                        {templateVideoUrl && !removeExistingVideo && (
                           <div className="mb-4 p-3 border rounded-lg">
                             <p className="text-sm font-medium mb-2">Current Video:</p>
-                            <div className="flex items-center gap-2">
-                              <a 
-                                href={templateVideoUrl} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="text-brand-600 hover:underline"
+                            <div className="grid grid-cols-1 gap-4">
+                              <VideoPlayer 
+                                src={templateVideoUrl} 
+                                height={240} 
+                                className="rounded-lg overflow-hidden"
+                              />
+                              <Button 
+                                variant="outline" 
+                                type="button"
+                                onClick={handleRemoveVideo}
+                                className="flex items-center gap-2"
                               >
-                                View current template video
-                              </a>
+                                <Trash2 className="h-4 w-4" /> Remove Video
+                              </Button>
                             </div>
                           </div>
                         )}
-                        <div className="flex items-center justify-center w-full">
-                          <label
-                            htmlFor="video-upload"
-                            className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100"
-                          >
-                            {templateVideo ? (
-                              <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                <p className="mb-2 text-sm text-gray-500">
-                                  <span className="font-semibold">{templateVideo.name}</span>
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  {(templateVideo.size / (1024 * 1024)).toFixed(2)} MB
-                                </p>
-                                <Button 
-                                  type="button" 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  className="mt-2"
-                                  onClick={() => setTemplateVideo(null)}
-                                >
-                                  Remove
-                                </Button>
-                              </div>
-                            ) : (
-                              <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                <Upload className="w-8 h-8 mb-2 text-gray-500" />
-                                <p className="mb-2 text-sm text-gray-500">
-                                  <span className="font-semibold">Click to upload</span> or drag and drop
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  MP4, MOV, or other video formats (MAX. 50MB)
-                                </p>
-                              </div>
-                            )}
-                            <input
-                              id="video-upload"
-                              type="file"
-                              className="hidden"
-                              accept="video/*"
-                              onChange={handleVideoUpload}
-                            />
-                          </label>
-                        </div>
+                        
+                        {(removeExistingVideo || !templateVideoUrl) && (
+                          <div className="flex items-center justify-center w-full">
+                            <label
+                              htmlFor="video-upload"
+                              className="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100"
+                            >
+                              {templateVideo ? (
+                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                  <p className="mb-2 text-sm text-gray-500">
+                                    <span className="font-semibold">{templateVideo.name}</span>
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    {(templateVideo.size / (1024 * 1024)).toFixed(2)} MB
+                                  </p>
+                                  <Button 
+                                    type="button" 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="mt-2"
+                                    onClick={() => setTemplateVideo(null)}
+                                  >
+                                    Remove
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                  <Upload className="w-8 h-8 mb-2 text-gray-500" />
+                                  <p className="mb-2 text-sm text-gray-500">
+                                    <span className="font-semibold">Click to upload</span> or drag and drop
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    MP4, MOV, or other video formats (MAX. 50MB)
+                                  </p>
+                                </div>
+                              )}
+                              <input
+                                id="video-upload"
+                                type="file"
+                                className="hidden"
+                                accept="video/*"
+                                onChange={handleVideoUpload}
+                              />
+                            </label>
+                          </div>
+                        )}
                         <p className="text-sm text-gray-500 mt-2">
                           Upload a template video to show creators what you're looking for
                         </p>
@@ -531,6 +561,68 @@ const EditOpportunity = () => {
                         </FormItem>
                       )}
                     />
+                    
+                    {/* Product photos section */}
+                    <div>
+                      <FormLabel>Product Photos (Optional)</FormLabel>
+                      <div className="mt-2">
+                        {/* Existing images */}
+                        {productImageUrls.length > 0 && (
+                          <div className="mb-4">
+                            <p className="text-sm font-medium mb-2">Current Images:</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                              <ImageGallery 
+                                images={productImageUrls} 
+                                editable={true}
+                                onRemove={removeExistingProductImage}
+                                className="h-48 rounded-lg"
+                              />
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* New images */}
+                        <div className="flex flex-wrap gap-4 mb-4">
+                          {productImages.map((image, index) => (
+                            <div key={index} className="relative">
+                              <div className="w-24 h-24 border rounded-lg flex items-center justify-center bg-gray-50 overflow-hidden">
+                                <img 
+                                  src={URL.createObjectURL(image)} 
+                                  alt={`Product ${index + 1}`} 
+                                  className="max-w-full max-h-full object-contain" 
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"
+                                onClick={() => removeProductImage(index)}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ))}
+                          
+                          <label
+                            htmlFor="image-upload"
+                            className="w-24 h-24 border-2 border-gray-300 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer bg-gray-50 hover:bg-gray-100"
+                          >
+                            <Upload className="w-6 h-6 text-gray-500 mb-1" />
+                            <span className="text-xs text-gray-500">Add Photos</span>
+                            <input
+                              id="image-upload"
+                              type="file"
+                              className="hidden"
+                              accept="image/*"
+                              multiple
+                              onChange={handleImageUpload}
+                            />
+                          </label>
+                        </div>
+                        <p className="text-sm text-gray-500">
+                          Upload product photos for creators to reference (Max 5MB each)
+                        </p>
+                      </div>
+                    </div>
                     
                     {/* Tags */}
                     <div>

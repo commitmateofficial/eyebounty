@@ -12,6 +12,7 @@ export interface Opportunity {
   tags: string[];
   created_at: string;
   sample_video_url?: string;
+  product_images?: string[];
   status: 'active' | 'closed' | 'draft';
 }
 

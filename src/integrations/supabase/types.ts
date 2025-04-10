@@ -77,6 +77,7 @@ export type Database = {
           description: string
           id: string
           payment_rate: number
+          product_images: string[] | null
           requirements: string
           sample_video_url: string | null
           status: string
@@ -93,6 +94,7 @@ export type Database = {
           description: string
           id?: string
           payment_rate: number
+          product_images?: string[] | null
           requirements: string
           sample_video_url?: string | null
           status: string
@@ -109,6 +111,7 @@ export type Database = {
           description?: string
           id?: string
           payment_rate?: number
+          product_images?: string[] | null
           requirements?: string
           sample_video_url?: string | null
           status?: string

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Eye, DollarSign, Users, Edit } from 'lucide-react';
 import { Opportunity } from '@/types/database.types';
 import { useAuth } from '@/context/AuthContext';
+import VideoPlayer from './VideoPlayer';
 
 // Update the OpportunityProps to be more flexible and extend Opportunity
 export interface OpportunityProps extends Partial<Opportunity> {
@@ -34,6 +35,7 @@ export interface OpportunityProps extends Partial<Opportunity> {
   requirements?: string;
   status?: 'active' | 'closed' | 'draft';
   sample_video_url?: string;
+  product_images?: string[];
 }
 
 const OpportunityCard: React.FC<OpportunityProps> = (props) => {
@@ -49,9 +51,12 @@ const OpportunityCard: React.FC<OpportunityProps> = (props) => {
   const tags = props.tags || [];
   const createdAt = props.createdAt || props.created_at || new Date().toISOString();
   const brandId = props.brand_id || '';
+  const videoUrl = props.sample_video_url;
+  const productImages = props.product_images || [];
   
   // Check if the current user is the owner of this opportunity
   const isOwner = userRole === 'brand' && user?.id === brandId;
+  const hasMedia = !!videoUrl || (productImages && productImages.length > 0);
 
   return (
     <Card className="h-full flex flex-col hover:shadow-md transition-shadow duration-200">
@@ -66,7 +71,18 @@ const OpportunityCard: React.FC<OpportunityProps> = (props) => {
           </Badge>
         </div>
       </CardHeader>
-      <CardContent className="flex-grow">
+      
+      <CardContent className="flex-grow flex flex-col gap-4">
+        {hasMedia && videoUrl && (
+          <VideoPlayer 
+            src={videoUrl} 
+            className="rounded-lg overflow-hidden" 
+            height={180}
+            autoplay={false}
+            muted={true}
+          />
+        )}
+        
         <p className="text-gray-600 mb-4 line-clamp-3">{description}</p>
         <div className="flex items-center gap-4 text-sm text-gray-500 mb-4">
           <div className="flex items-center gap-1">
@@ -86,6 +102,7 @@ const OpportunityCard: React.FC<OpportunityProps> = (props) => {
           ))}
         </div>
       </CardContent>
+      
       <CardFooter className="border-t pt-4 flex justify-between items-center">
         <span className="text-sm text-gray-500">
           Posted: {new Date(createdAt).toLocaleDateString()}

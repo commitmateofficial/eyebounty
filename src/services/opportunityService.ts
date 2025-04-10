@@ -190,3 +190,95 @@ export async function uploadApplicationContent(
 
   return data as Application;
 }
+
+// New function to fetch application analytics for a brand
+export async function fetchBrandAnalytics(brandId: string): Promise<{ 
+  totalViews: number;
+  totalApplications: number;
+  campaignPerformance: { id: string; title: string; views: number; applications: number }[];
+  viewsOverTime: { date: string; views: number; campaignId?: string }[];
+}> {
+  // First get all opportunities for this brand
+  const { data: opportunities, error: oppError } = await supabase
+    .from('opportunities')
+    .select('id, title')
+    .eq('brand_id', brandId);
+
+  if (oppError) {
+    console.error('Error fetching brand opportunities for analytics:', oppError);
+    throw oppError;
+  }
+
+  if (!opportunities || opportunities.length === 0) {
+    return {
+      totalViews: 0,
+      totalApplications: 0,
+      campaignPerformance: [],
+      viewsOverTime: []
+    };
+  }
+
+  const opportunityIds = opportunities.map(opp => opp.id);
+
+  // Get all applications for these opportunities
+  const { data: applications, error: appError } = await supabase
+    .from('applications')
+    .select('*')
+    .in('opportunity_id', opportunityIds);
+
+  if (appError) {
+    console.error('Error fetching applications for analytics:', appError);
+    throw appError;
+  }
+
+  // Calculate total views and applications
+  const totalViews = (applications || []).reduce((sum, app) => sum + (app.view_count || 0), 0);
+  const totalApplications = (applications || []).length;
+
+  // Calculate performance by campaign
+  const campaignPerformance = opportunities.map(opp => {
+    const campaignApps = (applications || []).filter(app => app.opportunity_id === opp.id);
+    const views = campaignApps.reduce((sum, app) => sum + (app.view_count || 0), 0);
+    
+    return {
+      id: opp.id,
+      title: opp.title,
+      views,
+      applications: campaignApps.length
+    };
+  }).sort((a, b) => b.views - a.views); // Sort by views descending
+
+  // Generate views over time (last 30 days)
+  const viewsOverTime: { date: string; views: number; campaignId?: string }[] = [];
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  // Generate fake data points for the chart
+  for (let i = 0; i < 30; i++) {
+    const date = new Date(thirtyDaysAgo.getTime() + i * 24 * 60 * 60 * 1000);
+    const dateString = date.toISOString().split('T')[0];
+    
+    // Add a total views entry for this date
+    viewsOverTime.push({
+      date: dateString,
+      views: Math.floor(Math.random() * 1000) // Random data for demonstration
+    });
+    
+    // Add some campaign-specific entries
+    if (opportunityIds.length > 0 && i % 3 === 0) {
+      const randomCampaignIndex = Math.floor(Math.random() * opportunityIds.length);
+      viewsOverTime.push({
+        date: dateString,
+        views: Math.floor(Math.random() * 500),
+        campaignId: opportunityIds[randomCampaignIndex]
+      });
+    }
+  }
+
+  return {
+    totalViews,
+    totalApplications,
+    campaignPerformance,
+    viewsOverTime
+  };
+}

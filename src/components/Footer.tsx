@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Instagram, Tiktok } from 'lucide-react';
+import { Eye, Instagram } from 'lucide-react';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -62,7 +62,13 @@ const Footer = () => {
             </a>
             <a href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-900">
               <span className="sr-only">TikTok</span>
-              <Tiktok className="h-6 w-6" />
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
+                <path d="M9 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"></path>
+                <path d="M16 8v.56a4 4 0 0 1-4 3.44"></path>
+                <path d="M16 6.08c0-3.29-1.52-6.08-6-6.08-.34 0-.75.25-.75 1s.41.75.75.75c.97 0 1.37.21 1.86.5 1.43.91 1.12 5.14 1.12 5.14"></path>
+                <path d="M12 12c0 1.66 1.34 3 3 3s3-1.34 3-3s-1.34-3-3-3c-.63 0-1.2.2-1.69.53"></path>
+                <path d="M19 12c0 3.31-2.69 6-6 6s-6-2.69-6-6c0-2 .98-3.77 2.48-4.86"></path>
+              </svg>
             </a>
           </div>
         </div>

@@ -27,10 +27,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
-import { fetchApplicationsByCreator } from '@/services/opportunityService';
+import { fetchApplicationsByCreator, fetchOpportunityById } from '@/services/opportunityService';
 import { Upload, User, Edit, TrendingUp, DollarSign, BarChart4, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { Application } from '@/types/database.types';
+import { Application, Opportunity } from '@/types/database.types';
+
+// Define an extended Application type that includes opportunity data
+interface ApplicationWithOpportunity extends Application {
+  opportunity?: Opportunity;
+}
 
 const Profile = () => {
   const { user, userRole } = useAuth();
@@ -42,13 +47,26 @@ const Profile = () => {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Fetch creator applications if user is a creator
+  // Fetch creator applications with opportunities
   const { data: applications } = useQuery({
     queryKey: ['applications', user?.id],
-    queryFn: () => user ? fetchApplicationsByCreator(user.id) : Promise.resolve([]),
+    queryFn: async () => {
+      if (!user) return [];
+      const apps = await fetchApplicationsByCreator(user.id);
+      
+      // Fetch opportunity details for each application
+      const appsWithOpportunities: ApplicationWithOpportunity[] = await Promise.all(
+        apps.map(async (app) => {
+          const opportunity = await fetchOpportunityById(app.opportunity_id);
+          return { ...app, opportunity };
+        })
+      );
+      
+      return appsWithOpportunities;
+    },
     enabled: !!user && userRole === 'creator',
   });
-
+  
   // Calculate creator analytics
   const pendingApplications = applications?.filter(app => app.status === 'pending') || [];
   const approvedApplications = applications?.filter(app => app.status === 'approved') || [];
@@ -363,7 +381,7 @@ const Profile = () => {
                                 {approvedApplications.map((app) => (
                                   <div key={app.id} className="border rounded-lg p-4">
                                     <div className="flex justify-between mb-2">
-                                      <h4 className="font-medium">{app.opportunities?.title || 'Opportunity'}</h4>
+                                      <h4 className="font-medium">{app.opportunity?.title || 'Opportunity'}</h4>
                                       <span className="text-green-600 font-medium">${app.earned_amount}</span>
                                     </div>
                                     <div className="flex justify-between text-sm text-gray-500">
@@ -431,7 +449,7 @@ const Profile = () => {
 };
 
 // Application Card component for the creator profile
-const ApplicationCard = ({ application }: { application: Application }) => {
+const ApplicationCard = ({ application }: { application: ApplicationWithOpportunity }) => {
   const getStatusBadge = () => {
     switch (application.status) {
       case 'approved':
@@ -446,7 +464,7 @@ const ApplicationCard = ({ application }: { application: Application }) => {
   return (
     <div className="border rounded-lg p-4">
       <div className="flex justify-between mb-2">
-        <h4 className="font-medium">{application.opportunities?.title || 'Opportunity'}</h4>
+        <h4 className="font-medium">{application.opportunity?.title || 'Opportunity'}</h4>
         {getStatusBadge()}
       </div>
       <div className="text-sm text-gray-500 mb-3">

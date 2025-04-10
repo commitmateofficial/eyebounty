@@ -12,30 +12,27 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Eye, DollarSign, Users } from 'lucide-react';
+import { Opportunity } from '@/types/database.types';
 
-export interface OpportunityProps {
-  id: string;
-  title: string;
-  brand: string;
-  description: string;
+export interface OpportunityProps extends Opportunity {
   paymentRate: number;
   totalBudget: number;
   capPerCreator: number;
-  tags: string[];
   createdAt: string;
 }
 
-const OpportunityCard: React.FC<OpportunityProps> = ({
-  id,
-  title,
-  brand,
-  description,
-  paymentRate,
-  totalBudget,
-  capPerCreator,
-  tags,
-  createdAt
-}) => {
+const OpportunityCard: React.FC<OpportunityProps | Opportunity> = (props) => {
+  // Handle both formats of props (from database or already formatted)
+  const id = props.id;
+  const title = props.title;
+  const brand = props.brand;
+  const description = props.description;
+  const paymentRate = 'paymentRate' in props ? props.paymentRate : props.payment_rate;
+  const totalBudget = 'totalBudget' in props ? props.totalBudget : props.total_budget;
+  const capPerCreator = 'capPerCreator' in props ? props.capPerCreator : props.cap_per_creator;
+  const tags = props.tags;
+  const createdAt = 'createdAt' in props ? props.createdAt : props.created_at;
+
   return (
     <Card className="h-full flex flex-col hover:shadow-md transition-shadow duration-200">
       <CardHeader>

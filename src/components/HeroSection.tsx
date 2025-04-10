@@ -3,7 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronRight, BarChart, DollarSign, Instagram, Tiktok } from 'lucide-react';
+import { ChevronRight, BarChart, DollarSign, Instagram } from 'lucide-react';
 
 const HeroSection = () => {
   return (
@@ -20,7 +20,13 @@ const HeroSection = () => {
             <div>
               <div className="flex justify-center lg:justify-start gap-6 mb-6">
                 <Instagram className="h-16 w-16 text-pink-600" />
-                <Tiktok className="h-16 w-16 text-black" />
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-black">
+                  <path d="M9 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"></path>
+                  <path d="M16 8v.56a4 4 0 0 1-4 3.44"></path>
+                  <path d="M16 6.08c0-3.29-1.52-6.08-6-6.08-.34 0-.75.25-.75 1s.41.75.75.75c.97 0 1.37.21 1.86.5 1.43.91 1.12 5.14 1.12 5.14"></path>
+                  <path d="M12 12c0 1.66 1.34 3 3 3s3-1.34 3-3s-1.34-3-3-3c-.63 0-1.2.2-1.69.53"></path>
+                  <path d="M19 12c0 3.31-2.69 6-6 6s-6-2.69-6-6c0-2 .98-3.77 2.48-4.86"></path>
+                </svg>
               </div>
               <h1 className="mb-6 text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
                 Connect Brands with <span className="text-brand-600">Creators</span> that Drive Results
@@ -57,7 +63,13 @@ const HeroSection = () => {
               </div>
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-full bg-black bg-opacity-10">
-                  <Tiktok className="h-5 w-5 text-black" />
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-black">
+                    <path d="M9 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"></path>
+                    <path d="M16 8v.56a4 4 0 0 1-4 3.44"></path>
+                    <path d="M16 6.08c0-3.29-1.52-6.08-6-6.08-.34 0-.75.25-.75 1s.41.75.75.75c.97 0 1.37.21 1.86.5 1.43.91 1.12 5.14 1.12 5.14"></path>
+                    <path d="M12 12c0 1.66 1.34 3 3 3s3-1.34 3-3s-1.34-3-3-3c-.63 0-1.2.2-1.69.53"></path>
+                    <path d="M19 12c0 3.31-2.69 6-6 6s-6-2.69-6-6c0-2 .98-3.77 2.48-4.86"></path>
+                  </svg>
                 </div>
                 <span className="text-gray-700">TikTok Integration</span>
               </div>

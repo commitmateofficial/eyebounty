@@ -69,7 +69,14 @@ const Index = () => {
             ) : opportunities && opportunities.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {opportunities.map((opportunity) => (
-                  <OpportunityCard key={opportunity.id} {...opportunity} />
+                  <OpportunityCard 
+                    key={opportunity.id} 
+                    {...opportunity} 
+                    paymentRate={opportunity.payment_rate}
+                    totalBudget={opportunity.total_budget}
+                    capPerCreator={opportunity.cap_per_creator}
+                    createdAt={opportunity.created_at}
+                  />
                 ))}
               </div>
             ) : (

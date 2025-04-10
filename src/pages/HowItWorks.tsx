@@ -61,7 +61,7 @@ const HowItWorksPage = () => {
     },
     {
       title: 'Get Paid',
-      description: 'Earn based on your content's performance with transparent tracking.',
+      description: 'Earn based on your content\'s performance with transparent tracking.',
       icon: <CreditCard className="h-6 w-6 text-brand-600" />
     }
   ];
@@ -85,7 +85,7 @@ const HowItWorksPage = () => {
     },
     {
       question: 'Can creators apply to multiple opportunities?',
-      answer: 'Yes, creators can apply to as many opportunities as they want. There's no limit to the number of active campaigns a creator can participate in, allowing for multiple revenue streams.'
+      answer: 'Yes, creators can apply to as many opportunities as they want. There\'s no limit to the number of active campaigns a creator can participate in, allowing for multiple revenue streams.'
     }
   ];
 

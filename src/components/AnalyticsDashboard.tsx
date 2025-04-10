@@ -138,14 +138,14 @@ const AnalyticsDashboard = () => {
               <CardTitle>Views Over Time</CardTitle>
               
               <Select 
-                value={selectedCampaignId || ''} 
-                onValueChange={(value) => setSelectedCampaignId(value || null)}
+                value={selectedCampaignId || 'all'} 
+                onValueChange={(value) => setSelectedCampaignId(value === 'all' ? null : value)}
               >
                 <SelectTrigger className="w-[220px]">
                   <SelectValue placeholder="All Campaigns" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Campaigns</SelectItem>
+                  <SelectItem value="all">All Campaigns</SelectItem>
                   {analytics.campaignPerformance.map((campaign) => (
                     <SelectItem key={campaign.id} value={campaign.id}>
                       {campaign.title}

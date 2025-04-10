@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchOpportunityById, fetchApplicationsByOpportunity } from '@/services/opportunityService';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -128,7 +127,7 @@ const OpportunityDetail = () => {
             </div>
             
             <div className="flex flex-wrap gap-2 mt-4">
-              {opportunity.tags.map((tag, index) => (
+              {opportunity.tags && opportunity.tags.map((tag, index) => (
                 <Badge key={index} variant="secondary">
                   {tag}
                 </Badge>

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { fetchBrandOpportunities } from '@/services/opportunityService';
+import { fetchBrandOpportunities, fetchApplicationsByCreator } from '@/services/opportunityService';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Plus, BarChart3, Briefcase, FileText } from 'lucide-react';
 import OpportunityCard from '@/components/OpportunityCard';
 import AnalyticsDashboard from '@/components/AnalyticsDashboard';
+import { Application } from '@/types/database.types';
 
 const Dashboard = () => {
   const { user, userRole } = useAuth();
@@ -33,11 +34,18 @@ const Dashboard = () => {
 
   const userId = user?.id as string;
 
-  // Fetch opportunities data
+  // Fetch opportunities data for brands
   const { data: opportunities, isLoading, error } = useQuery({
     queryKey: ['brandOpportunities', userId],
     queryFn: () => fetchBrandOpportunities(userId),
     enabled: !!userId && userRole === 'brand',
+  });
+
+  // Fetch applications data for creators
+  const { data: creatorApplications } = useQuery({
+    queryKey: ['creatorApplications', userId],
+    queryFn: () => fetchApplicationsByCreator(userId),
+    enabled: !!userId && userRole === 'creator',
   });
 
   if (!user) {
@@ -187,17 +195,26 @@ const Dashboard = () => {
           </TabsContent>
 
           <TabsContent value="myApplications">
-            <Card>
-              <CardHeader>
-                <CardTitle>My Applications</CardTitle>
-                <CardDescription>
-                  View and manage your submitted applications
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p>Coming soon: Track your application status here.</p>
-              </CardContent>
-            </Card>
+            <div className="space-y-4">
+              <h3 className="text-xl font-semibold mb-4">My Applications</h3>
+              
+              {!creatorApplications || creatorApplications.length === 0 ? (
+                <Card>
+                  <CardContent className="p-6 text-center">
+                    <p className="text-gray-500 mb-4">You haven't applied to any opportunities yet.</p>
+                    <Link to="/opportunities">
+                      <Button>Browse Opportunities</Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 gap-4">
+                  {creatorApplications.map((application: Application) => (
+                    <ApplicationCard key={application.id} application={application} />
+                  ))}
+                </div>
+              )}
+            </div>
           </TabsContent>
         </Tabs>
       </div>
@@ -212,6 +229,59 @@ const Dashboard = () => {
       </main>
       <Footer />
     </div>
+  );
+};
+
+// Application Card component
+const ApplicationCard = ({ application }: { application: Application }) => {
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'approved':
+        return <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">Approved</span>;
+      case 'rejected':
+        return <span className="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium">Rejected</span>;
+      default:
+        return <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">Pending</span>;
+    }
+  };
+  
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <div className="flex justify-between items-center">
+          <CardTitle className="text-lg">{application.opportunity_id}</CardTitle>
+          {getStatusBadge(application.status)}
+        </div>
+        <CardDescription>
+          Applied on {new Date(application.applied_at).toLocaleDateString()}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="text-sm">
+          <div className="flex justify-between mb-2">
+            <span>Platform: {application.platform}</span>
+            {application.status === 'approved' && (
+              <span className="font-medium text-green-600">${application.earned_amount} earned</span>
+            )}
+          </div>
+          {application.view_count > 0 && (
+            <div className="text-gray-600">
+              Views: {application.view_count.toLocaleString()}
+            </div>
+          )}
+          {application.notes && (
+            <div className="mt-2 p-2 bg-gray-50 rounded-md">
+              <p className="text-gray-700">{application.notes}</p>
+            </div>
+          )}
+        </div>
+      </CardContent>
+      <CardFooter>
+        <Link to={`/opportunities/${application.opportunity_id}`} className="text-sm text-primary hover:underline">
+          View campaign details
+        </Link>
+      </CardFooter>
+    </Card>
   );
 };
 

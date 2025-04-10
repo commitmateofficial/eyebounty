@@ -179,10 +179,6 @@ const Opportunities = () => {
                 <OpportunityCard 
                   key={opportunity.id} 
                   {...opportunity}
-                  paymentRate={opportunity.payment_rate}
-                  totalBudget={opportunity.total_budget}
-                  capPerCreator={opportunity.cap_per_creator}
-                  createdAt={opportunity.created_at}
                 />
               ))}
             </div>

@@ -21,6 +21,7 @@ export type Database = {
           opportunity_id: string
           platform: string
           reviewed_at: string | null
+          social_media_link: string | null
           status: string
           updated_at: string
           view_count: number
@@ -36,6 +37,7 @@ export type Database = {
           opportunity_id: string
           platform: string
           reviewed_at?: string | null
+          social_media_link?: string | null
           status: string
           updated_at?: string
           view_count?: number
@@ -51,6 +53,7 @@ export type Database = {
           opportunity_id?: string
           platform?: string
           reviewed_at?: string | null
+          social_media_link?: string | null
           status?: string
           updated_at?: string
           view_count?: number

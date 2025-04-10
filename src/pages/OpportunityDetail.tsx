@@ -25,7 +25,8 @@ import {
   VideoIcon,
   CheckCircle,
   XCircle,
-  Eye
+  Eye,
+  Edit
 } from 'lucide-react';
 import { fetchOpportunityById, fetchApplicationsByOpportunity, updateApplicationStatus } from '@/services/opportunityService';
 import { Opportunity, Application } from '@/types/database.types';
@@ -203,15 +204,17 @@ const OpportunityDetail = () => {
                   {opportunity.sample_video_url && (
                     <div>
                       <h3 className="text-lg font-semibold mb-2">Sample Content</h3>
-                      <a 
-                        href={opportunity.sample_video_url} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="flex items-center text-brand-600 hover:text-brand-800"
-                      >
-                        <VideoIcon className="mr-2 h-4 w-4" />
-                        View sample content
-                      </a>
+                      <div className="rounded-lg overflow-hidden bg-gray-100 aspect-video">
+                        <video 
+                          src={opportunity.sample_video_url} 
+                          controls
+                          className="w-full h-full object-contain"
+                          poster="/placeholder.svg"
+                        />
+                      </div>
+                      <p className="text-sm text-gray-500 mt-2">
+                        This is a sample video showing what type of content the brand is looking for
+                      </p>
                     </div>
                   )}
                   
@@ -251,9 +254,11 @@ const OpportunityDetail = () => {
                   </div>
                   
                   {userRole === 'creator' && (
-                    <Button>
-                      Apply Now
-                    </Button>
+                    <Link to={`/opportunities/${id}/apply`}>
+                      <Button>
+                        Apply Now
+                      </Button>
+                    </Link>
                   )}
                 </CardFooter>
               </Card>
@@ -284,14 +289,16 @@ const OpportunityDetail = () => {
                   )}
                 </CardContent>
                 {isBrandOwner && (
-                  <CardFooter className="border-t pt-4">
-                    <Button 
-                      variant="outline" 
-                      className="w-full"
-                      onClick={() => navigate(`/opportunities/${id}/edit`)}
-                    >
-                      Edit Campaign
-                    </Button>
+                  <CardFooter className="border-t pt-4 flex flex-col gap-2">
+                    <Link to={`/edit-opportunity/${id}`} className="w-full">
+                      <Button 
+                        variant="outline" 
+                        className="w-full"
+                      >
+                        <Edit className="mr-2 h-4 w-4" />
+                        Edit Campaign
+                      </Button>
+                    </Link>
                   </CardFooter>
                 )}
               </Card>
@@ -337,32 +344,46 @@ const OpportunityDetail = () => {
                                       Applied {new Date(application.applied_at).toLocaleDateString()}
                                     </p>
                                   </div>
-                                  <div className="flex items-center gap-2">
-                                    <a
-                                      href={application.content_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="flex items-center text-gray-700 hover:text-brand-600"
-                                    >
-                                      <LinkIcon className="mr-2 h-4 w-4" />
-                                      View Content
-                                    </a>
-                                    <Button 
-                                      size="sm" 
-                                      variant="outline" 
-                                      className="text-red-600 border-red-200 hover:bg-red-50"
-                                      onClick={() => handleRejectApplication(application.id)}
-                                    >
-                                      <XCircle className="mr-2 h-4 w-4" />
-                                      Reject
-                                    </Button>
-                                    <Button 
-                                      size="sm"
-                                      onClick={() => handleApproveApplication(application.id)}
-                                    >
-                                      <CheckCircle className="mr-2 h-4 w-4" />
-                                      Approve
-                                    </Button>
+                                  <div className="flex flex-col gap-4">
+                                    <div className="rounded-lg overflow-hidden bg-gray-100 aspect-video w-full max-w-sm">
+                                      <video 
+                                        src={application.content_url} 
+                                        controls
+                                        className="w-full h-full object-contain"
+                                        poster="/placeholder.svg"
+                                      />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                      {application.social_media_link && (
+                                        <a
+                                          href={application.social_media_link}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="flex items-center text-gray-700 hover:text-brand-600"
+                                        >
+                                          <LinkIcon className="mr-2 h-4 w-4" />
+                                          View on Social Media
+                                        </a>
+                                      )}
+                                      <div className="flex gap-2">
+                                        <Button 
+                                          size="sm" 
+                                          variant="outline" 
+                                          className="text-red-600 border-red-200 hover:bg-red-50"
+                                          onClick={() => handleRejectApplication(application.id)}
+                                        >
+                                          <XCircle className="mr-2 h-4 w-4" />
+                                          Reject
+                                        </Button>
+                                        <Button 
+                                          size="sm"
+                                          onClick={() => handleApproveApplication(application.id)}
+                                        >
+                                          <CheckCircle className="mr-2 h-4 w-4" />
+                                          Approve
+                                        </Button>
+                                      </div>
+                                    </div>
                                   </div>
                                 </div>
                               </div>
@@ -393,15 +414,27 @@ const OpportunityDetail = () => {
                                       </p>
                                     </div>
                                   </div>
-                                  <a
-                                    href={application.content_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex items-center text-gray-700 hover:text-brand-600"
-                                  >
-                                    <LinkIcon className="mr-2 h-4 w-4" />
-                                    View Content
-                                  </a>
+                                  <div className="flex flex-col gap-2">
+                                    <div className="rounded-lg overflow-hidden bg-gray-100 aspect-video w-full max-w-sm">
+                                      <video 
+                                        src={application.content_url} 
+                                        controls
+                                        className="w-full h-full object-contain"
+                                        poster="/placeholder.svg"
+                                      />
+                                    </div>
+                                    {application.social_media_link && (
+                                      <a
+                                        href={application.social_media_link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center text-gray-700 hover:text-brand-600"
+                                      >
+                                        <LinkIcon className="mr-2 h-4 w-4" />
+                                        View on Social Media
+                                      </a>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                             ))
@@ -426,15 +459,27 @@ const OpportunityDetail = () => {
                                       Applied {new Date(application.applied_at).toLocaleDateString()}
                                     </p>
                                   </div>
-                                  <a
-                                    href={application.content_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex items-center text-gray-700 hover:text-brand-600"
-                                  >
-                                    <LinkIcon className="mr-2 h-4 w-4" />
-                                    View Content
-                                  </a>
+                                  <div className="flex flex-col gap-2">
+                                    <div className="rounded-lg overflow-hidden bg-gray-100 aspect-video w-full max-w-sm">
+                                      <video 
+                                        src={application.content_url} 
+                                        controls
+                                        className="w-full h-full object-contain"
+                                        poster="/placeholder.svg"
+                                      />
+                                    </div>
+                                    {application.social_media_link && (
+                                      <a
+                                        href={application.social_media_link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center text-gray-700 hover:text-brand-600"
+                                      >
+                                        <LinkIcon className="mr-2 h-4 w-4" />
+                                        View on Social Media
+                                      </a>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                             ))

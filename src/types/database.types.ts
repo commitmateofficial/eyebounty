@@ -28,4 +28,5 @@ export interface Application {
   applied_at: string;
   reviewed_at?: string;
   notes?: string;
+  social_media_link?: string;
 }

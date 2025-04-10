@@ -187,7 +187,18 @@ const Dashboard = () => {
                         {opportunities
                           .filter(opp => opp.status === 'active')
                           .map((opportunity) => (
-                            <OpportunityCard key={opportunity.id} {...opportunity} />
+                            <OpportunityCard 
+                              key={opportunity.id}
+                              id={opportunity.id}
+                              title={opportunity.title}
+                              brand={opportunity.brand}
+                              description={opportunity.description}
+                              paymentRate={opportunity.payment_rate}
+                              totalBudget={opportunity.total_budget}
+                              capPerCreator={opportunity.cap_per_creator}
+                              createdAt={opportunity.created_at}
+                              tags={opportunity.tags}
+                            />
                           ))
                         }
                       </div>
@@ -209,62 +220,69 @@ const Dashboard = () => {
                   <TabsContent value="applications">
                     {applications.length > 0 ? (
                       <div className="space-y-4">
-                        {applications.map((application) => (
-                          <Card key={application.id}>
-                            <CardHeader>
-                              <CardTitle className="text-lg">
-                                {application.opportunities?.title || 'Opportunity'}
-                              </CardTitle>
-                              <CardDescription>
-                                Applied on {new Date(application.applied_at).toLocaleDateString()}
-                              </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                              <div className="flex items-center gap-4">
-                                <div className="bg-gray-100 rounded p-2">
-                                  <p className="text-sm">
-                                    Platform: <span className="font-medium">{application.platform}</span>
-                                  </p>
+                        {applications.map((application) => {
+                          // Find the corresponding opportunity
+                          const opportunity = opportunities.find(
+                            opp => opp.id === application.opportunity_id
+                          );
+                          
+                          return (
+                            <Card key={application.id}>
+                              <CardHeader>
+                                <CardTitle className="text-lg">
+                                  {opportunity?.title || 'Opportunity'}
+                                </CardTitle>
+                                <CardDescription>
+                                  Applied on {new Date(application.applied_at).toLocaleDateString()}
+                                </CardDescription>
+                              </CardHeader>
+                              <CardContent>
+                                <div className="flex items-center gap-4">
+                                  <div className="bg-gray-100 rounded p-2">
+                                    <p className="text-sm">
+                                      Platform: <span className="font-medium">{application.platform}</span>
+                                    </p>
+                                  </div>
+                                  <div className="bg-gray-100 rounded p-2">
+                                    <p className="text-sm">
+                                      Views: <span className="font-medium">{application.view_count.toLocaleString()}</span>
+                                    </p>
+                                  </div>
+                                  <div className="bg-gray-100 rounded p-2">
+                                    <p className="text-sm">
+                                      Earned: <span className="font-medium">${application.earned_amount.toFixed(2)}</span>
+                                    </p>
+                                  </div>
                                 </div>
-                                <div className="bg-gray-100 rounded p-2">
-                                  <p className="text-sm">
-                                    Views: <span className="font-medium">{application.view_count.toLocaleString()}</span>
-                                  </p>
-                                </div>
-                                <div className="bg-gray-100 rounded p-2">
-                                  <p className="text-sm">
-                                    Earned: <span className="font-medium">${application.earned_amount.toFixed(2)}</span>
-                                  </p>
-                                </div>
-                              </div>
-                            </CardContent>
-                            <CardFooter className="flex justify-between">
-                              <span 
-                                className={`text-sm font-medium ${
-                                  application.status === 'approved' 
-                                    ? 'text-green-600' 
+                              </CardContent>
+                              <CardFooter className="flex justify-between">
+                                <span 
+                                  className={`text-sm font-medium ${
+                                    application.status === 'approved' 
+                                      ? 'text-green-600' 
+                                      : application.status === 'rejected'
+                                      ? 'text-red-600'
+                                      : 'text-amber-600'
+                                  }`}
+                                >
+                                  {application.status === 'approved' 
+                                    ? 'Approved' 
                                     : application.status === 'rejected'
-                                    ? 'text-red-600'
-                                    : 'text-amber-600'
-                                }`}
-                              >
-                                {application.status === 'approved' 
-                                  ? 'Approved' 
-                                  : application.status === 'rejected'
-                                  ? 'Rejected'
-                                  : 'Pending Review'}
-                              </span>
-                              <a 
-                                href={application.content_url} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="text-brand-600 hover:text-brand-800 text-sm font-medium"
-                              >
-                                View Content
-                              </a>
-                            </CardFooter>
-                          </Card>
-                        ))}
+                                    ? 'Rejected'
+                                    : 'Pending Review'}
+                                </span>
+                                <a 
+                                  href={application.content_url} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="text-brand-600 hover:text-brand-800 text-sm font-medium"
+                                >
+                                  View Content
+                                </a>
+                              </CardFooter>
+                            </Card>
+                          );
+                        })}
                       </div>
                     ) : (
                       <Card>

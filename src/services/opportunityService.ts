@@ -1,6 +1,12 @@
 
 import { supabase } from '@/integrations/supabase/client';
+import { Database } from '@/integrations/supabase/types';
 import { Opportunity, Application } from '@/types/database.types';
+
+// Define types that match the Supabase schema
+type Tables = Database['public']['Tables'];
+type OpportunityRow = Tables['opportunities']['Row'];
+type ApplicationRow = Tables['applications']['Row'];
 
 // Opportunities
 export async function fetchOpportunities(): Promise<Opportunity[]> {
@@ -14,7 +20,7 @@ export async function fetchOpportunities(): Promise<Opportunity[]> {
     throw error;
   }
 
-  return data || [];
+  return (data || []) as Opportunity[];
 }
 
 export async function fetchOpportunityById(id: string): Promise<Opportunity | null> {
@@ -29,13 +35,13 @@ export async function fetchOpportunityById(id: string): Promise<Opportunity | nu
     throw error;
   }
 
-  return data;
+  return data as Opportunity;
 }
 
 export async function createOpportunity(opportunity: Omit<Opportunity, 'id' | 'created_at'>): Promise<Opportunity> {
   const { data, error } = await supabase
     .from('opportunities')
-    .insert([opportunity])
+    .insert([opportunity as Tables['opportunities']['Insert']])
     .select()
     .single();
 
@@ -44,13 +50,13 @@ export async function createOpportunity(opportunity: Omit<Opportunity, 'id' | 'c
     throw error;
   }
 
-  return data;
+  return data as Opportunity;
 }
 
 export async function updateOpportunity(id: string, updates: Partial<Opportunity>): Promise<Opportunity> {
   const { data, error } = await supabase
     .from('opportunities')
-    .update(updates)
+    .update(updates as Tables['opportunities']['Update'])
     .eq('id', id)
     .select()
     .single();
@@ -60,7 +66,7 @@ export async function updateOpportunity(id: string, updates: Partial<Opportunity
     throw error;
   }
 
-  return data;
+  return data as Opportunity;
 }
 
 // Applications
@@ -76,7 +82,7 @@ export async function fetchApplicationsByOpportunity(opportunityId: string): Pro
     throw error;
   }
 
-  return data || [];
+  return (data || []) as Application[];
 }
 
 export async function fetchApplicationsByCreator(creatorId: string): Promise<Application[]> {
@@ -91,7 +97,7 @@ export async function fetchApplicationsByCreator(creatorId: string): Promise<App
     throw error;
   }
 
-  return data || [];
+  return (data || []) as Application[];
 }
 
 export async function createApplication(application: Omit<Application, 'id' | 'applied_at' | 'view_count' | 'earned_amount'>): Promise<Application> {
@@ -100,7 +106,7 @@ export async function createApplication(application: Omit<Application, 'id' | 'a
     view_count: 0,
     earned_amount: 0,
     status: 'pending',
-  };
+  } as Tables['applications']['Insert'];
 
   const { data, error } = await supabase
     .from('applications')
@@ -113,7 +119,7 @@ export async function createApplication(application: Omit<Application, 'id' | 'a
     throw error;
   }
 
-  return data;
+  return data as Application;
 }
 
 export async function updateApplicationStatus(
@@ -125,7 +131,7 @@ export async function updateApplicationStatus(
     status,
     notes,
     reviewed_at: new Date().toISOString(),
-  };
+  } as Tables['applications']['Update'];
 
   const { data, error } = await supabase
     .from('applications')
@@ -139,5 +145,5 @@ export async function updateApplicationStatus(
     throw error;
   }
 
-  return data;
+  return data as Application;
 }

@@ -14,24 +14,38 @@ import { Button } from "@/components/ui/button";
 import { Eye, DollarSign, Users } from 'lucide-react';
 import { Opportunity } from '@/types/database.types';
 
-export interface OpportunityProps extends Opportunity {
-  paymentRate: number;
-  totalBudget: number;
-  capPerCreator: number;
-  createdAt: string;
+// Update the OpportunityProps to be more flexible and extend Opportunity
+export interface OpportunityProps extends Partial<Opportunity> {
+  id: string;
+  title: string;
+  brand: string;
+  description: string;
+  paymentRate?: number;
+  totalBudget?: number;
+  capPerCreator?: number;
+  createdAt?: string;
+  tags: string[];
+  payment_rate?: number;
+  total_budget?: number;
+  cap_per_creator?: number;
+  created_at?: string;
+  brand_id?: string;
+  requirements?: string;
+  status?: 'active' | 'closed' | 'draft';
+  sample_video_url?: string;
 }
 
-const OpportunityCard: React.FC<OpportunityProps | Opportunity> = (props) => {
+const OpportunityCard: React.FC<OpportunityProps> = (props) => {
   // Handle both formats of props (from database or already formatted)
   const id = props.id;
   const title = props.title;
   const brand = props.brand;
   const description = props.description;
-  const paymentRate = 'paymentRate' in props ? props.paymentRate : props.payment_rate;
-  const totalBudget = 'totalBudget' in props ? props.totalBudget : props.total_budget;
-  const capPerCreator = 'capPerCreator' in props ? props.capPerCreator : props.cap_per_creator;
-  const tags = props.tags;
-  const createdAt = 'createdAt' in props ? props.createdAt : props.created_at;
+  const paymentRate = props.paymentRate || props.payment_rate || 0;
+  const totalBudget = props.totalBudget || props.total_budget || 0;
+  const capPerCreator = props.capPerCreator || props.cap_per_creator || 0;
+  const tags = props.tags || [];
+  const createdAt = props.createdAt || props.created_at || new Date().toISOString();
 
   return (
     <Card className="h-full flex flex-col hover:shadow-md transition-shadow duration-200">

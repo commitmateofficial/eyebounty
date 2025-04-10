@@ -192,12 +192,16 @@ const Dashboard = () => {
                               id={opportunity.id}
                               title={opportunity.title}
                               brand={opportunity.brand}
+                              brand_id={opportunity.brand_id}
                               description={opportunity.description}
-                              paymentRate={opportunity.payment_rate}
-                              totalBudget={opportunity.total_budget}
-                              capPerCreator={opportunity.cap_per_creator}
-                              createdAt={opportunity.created_at}
+                              requirements={opportunity.requirements}
+                              payment_rate={opportunity.payment_rate}
+                              total_budget={opportunity.total_budget}
+                              cap_per_creator={opportunity.cap_per_creator}
+                              created_at={opportunity.created_at}
+                              status={opportunity.status}
                               tags={opportunity.tags}
+                              sample_video_url={opportunity.sample_video_url}
                             />
                           ))
                         }

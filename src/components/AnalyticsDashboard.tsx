@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from 'recharts';
-import { Calendar, LineUp, Eye, Users } from 'lucide-react';
+import { Calendar, ListChecks, Eye, Users } from 'lucide-react';
 
 const AnalyticsDashboard = () => {
   const { user } = useAuth();
@@ -125,7 +125,7 @@ const AnalyticsDashboard = () => {
                   ? Math.round(analytics.totalApplications / analytics.campaignPerformance.length)
                   : '0'}
               </CardTitle>
-              <LineUp className="h-4 w-4 text-muted-foreground" />
+              <ListChecks className="h-4 w-4 text-muted-foreground" />
             </div>
           </CardHeader>
         </Card>

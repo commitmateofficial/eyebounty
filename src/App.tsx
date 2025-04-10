@@ -13,6 +13,7 @@ import Dashboard from "./pages/Dashboard";
 import Opportunities from "./pages/Opportunities";
 import OpportunityDetail from "./pages/OpportunityDetail";
 import CreateOpportunity from "./pages/CreateOpportunity";
+import EditOpportunity from "./pages/EditOpportunity";
 import ApplyOpportunity from "./pages/ApplyOpportunity";
 import HowItWorks from "./pages/HowItWorks";
 import Profile from "./pages/Profile";
@@ -62,6 +63,14 @@ const App = () => (
               element={
                 <AuthRoute allowedRoles={['brand']}>
                   <CreateOpportunity />
+                </AuthRoute>
+              } 
+            />
+            <Route 
+              path="/edit-opportunity/:id" 
+              element={
+                <AuthRoute allowedRoles={['brand']}>
+                  <EditOpportunity />
                 </AuthRoute>
               } 
             />

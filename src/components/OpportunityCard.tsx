@@ -11,8 +11,9 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, DollarSign, Users } from 'lucide-react';
+import { Eye, DollarSign, Users, Edit } from 'lucide-react';
 import { Opportunity } from '@/types/database.types';
+import { useAuth } from '@/context/AuthContext';
 
 // Update the OpportunityProps to be more flexible and extend Opportunity
 export interface OpportunityProps extends Partial<Opportunity> {
@@ -36,6 +37,7 @@ export interface OpportunityProps extends Partial<Opportunity> {
 }
 
 const OpportunityCard: React.FC<OpportunityProps> = (props) => {
+  const { userRole, user } = useAuth();
   // Handle both formats of props (from database or already formatted)
   const id = props.id;
   const title = props.title;
@@ -46,6 +48,10 @@ const OpportunityCard: React.FC<OpportunityProps> = (props) => {
   const capPerCreator = props.capPerCreator || props.cap_per_creator || 0;
   const tags = props.tags || [];
   const createdAt = props.createdAt || props.created_at || new Date().toISOString();
+  const brandId = props.brand_id || '';
+  
+  // Check if the current user is the owner of this opportunity
+  const isOwner = userRole === 'brand' && user?.id === brandId;
 
   return (
     <Card className="h-full flex flex-col hover:shadow-md transition-shadow duration-200">
@@ -84,12 +90,22 @@ const OpportunityCard: React.FC<OpportunityProps> = (props) => {
         <span className="text-sm text-gray-500">
           Posted: {new Date(createdAt).toLocaleDateString()}
         </span>
-        <Link to={`/opportunities/${id}`}>
-          <Button size="sm">
-            <Eye className="mr-2 h-4 w-4" />
-            View Details
-          </Button>
-        </Link>
+        <div className="flex gap-2">
+          {isOwner && (
+            <Link to={`/edit-opportunity/${id}`}>
+              <Button size="sm" variant="outline">
+                <Edit className="mr-2 h-4 w-4" />
+                Edit
+              </Button>
+            </Link>
+          )}
+          <Link to={`/opportunities/${id}`}>
+            <Button size="sm">
+              <Eye className="mr-2 h-4 w-4" />
+              View Details
+            </Button>
+          </Link>
+        </div>
       </CardFooter>
     </Card>
   );

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -16,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, Sliders, Tag } from 'lucide-react';
+import { Search, Filter, Sliders, Tag, X } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Command,
@@ -46,7 +45,6 @@ const Opportunities = () => {
   
   useEffect(() => {
     if (opportunities) {
-      // Extract unique categories from all opportunities
       const allTags = opportunities.flatMap(opp => opp.tags || []);
       const uniqueCategories = Array.from(new Set(allTags)).filter(Boolean);
       setCategories(uniqueCategories);
@@ -272,4 +270,3 @@ const Opportunities = () => {
 };
 
 export default Opportunities;
-

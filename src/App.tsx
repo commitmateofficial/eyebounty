@@ -1,4 +1,5 @@
 
+import React from 'react';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,69 +20,74 @@ import HowItWorks from "./pages/HowItWorks";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
+// Create a new QueryClient instance
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <AuthProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route 
-              path="/dashboard" 
-              element={
-                <AuthRoute>
-                  <Dashboard />
-                </AuthRoute>
-              } 
-            />
-            <Route 
-              path="/profile" 
-              element={
-                <AuthRoute>
-                  <Profile />
-                </AuthRoute>
-              } 
-            />
-            <Route path="/opportunities" element={<Opportunities />} />
-            <Route path="/opportunities/:id" element={<OpportunityDetail />} />
-            <Route 
-              path="/opportunities/:id/apply" 
-              element={
-                <AuthRoute allowedRoles={['creator']}>
-                  <ApplyOpportunity />
-                </AuthRoute>
-              } 
-            />
-            <Route 
-              path="/create-opportunity" 
-              element={
-                <AuthRoute allowedRoles={['brand']}>
-                  <CreateOpportunity />
-                </AuthRoute>
-              } 
-            />
-            <Route 
-              path="/edit-opportunity/:id" 
-              element={
-                <AuthRoute allowedRoles={['brand']}>
-                  <EditOpportunity />
-                </AuthRoute>
-              } 
-            />
-            <Route path="/how-it-works" element={<HowItWorks />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+const App = () => {
+  return (
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <AuthProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route 
+                  path="/dashboard" 
+                  element={
+                    <AuthRoute>
+                      <Dashboard />
+                    </AuthRoute>
+                  } 
+                />
+                <Route 
+                  path="/profile" 
+                  element={
+                    <AuthRoute>
+                      <Profile />
+                    </AuthRoute>
+                  } 
+                />
+                <Route path="/opportunities" element={<Opportunities />} />
+                <Route path="/opportunities/:id" element={<OpportunityDetail />} />
+                <Route 
+                  path="/opportunities/:id/apply" 
+                  element={
+                    <AuthRoute allowedRoles={['creator']}>
+                      <ApplyOpportunity />
+                    </AuthRoute>
+                  } 
+                />
+                <Route 
+                  path="/create-opportunity" 
+                  element={
+                    <AuthRoute allowedRoles={['brand']}>
+                      <CreateOpportunity />
+                    </AuthRoute>
+                  } 
+                />
+                <Route 
+                  path="/edit-opportunity/:id" 
+                  element={
+                    <AuthRoute allowedRoles={['brand']}>
+                      <EditOpportunity />
+                    </AuthRoute>
+                  } 
+                />
+                <Route path="/how-it-works" element={<HowItWorks />} />
+                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
+          </AuthProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </React.StrictMode>
+  );
+};
 
 export default App;

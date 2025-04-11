@@ -26,7 +26,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   height = 'auto',
   aspectRatio,
   compact = false,
-  maxHeight = 1080
+  maxHeight = 400 // Default to 400px as a more reasonable size
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(autoplay);

@@ -13,6 +13,7 @@ interface VideoPlayerProps {
   height?: string | number;
   aspectRatio?: number;
   compact?: boolean;
+  maxHeight?: number;
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -24,7 +25,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   controls = true,
   height = 'auto',
   aspectRatio,
-  compact = false
+  compact = false,
+  maxHeight = 1080
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(autoplay);
@@ -83,10 +85,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const controlPadding = compact ? 'p-2' : 'p-3';
   const muteButtonPadding = compact ? 'p-1' : 'p-2';
 
+  // Apply max height constraint style
+  const maxHeightStyle = { maxHeight: `${maxHeight}px` };
+
   // Use AspectRatio component if we know the ratio, otherwise fall back to the height prop
   if (videoAspectRatio) {
     return (
-      <div className={`relative overflow-hidden rounded-lg ${className}`}>
+      <div className={`relative overflow-hidden rounded-lg ${className}`} style={maxHeightStyle}>
         <AspectRatio ratio={videoAspectRatio}>
           <div 
             className="relative w-full h-full"
@@ -136,7 +141,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   return (
     <div 
       className={`relative rounded-lg overflow-hidden ${className}`}
-      style={{ height }}
+      style={{ 
+        height, 
+        maxHeight: `${maxHeight}px` 
+      }}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
     >

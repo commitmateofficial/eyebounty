@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { Database } from '@/integrations/supabase/types';
 import { Opportunity, Application } from '@/types/database.types';
@@ -282,3 +281,41 @@ export async function fetchBrandAnalytics(brandId: string): Promise<{
     viewsOverTime
   };
 }
+
+export const fetchSocialMediaViews = async (url: string, platform: 'instagram' | 'tiktok') => {
+  try {
+    const { data, error } = await supabase.functions.invoke('social-media-views', {
+      body: { url, platform }
+    });
+    
+    if (error) {
+      console.error('Error fetching social media views:', error);
+      return 0;
+    }
+    
+    return data.views || 0;
+  } catch (error) {
+    console.error('Error invoking social-media-views function:', error);
+    return 0;
+  }
+};
+
+export const updateApplicationViewCount = async (applicationId: string, viewCount: number) => {
+  try {
+    const { data, error } = await supabase
+      .from('applications')
+      .update({ view_count: viewCount })
+      .eq('id', applicationId)
+      .select();
+      
+    if (error) {
+      console.error('Error updating application view count:', error);
+      throw error;
+    }
+    
+    return data[0];
+  } catch (error) {
+    console.error('Error updating application view count:', error);
+    throw error;
+  }
+};

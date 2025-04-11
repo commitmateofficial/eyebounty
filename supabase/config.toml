@@ -1,1 +1,5 @@
-project_id = "iuwbciclauithdyeujuv"
+
+project_id = "your-project-id"
+
+[functions.social-media-views]
+verify_jwt = false

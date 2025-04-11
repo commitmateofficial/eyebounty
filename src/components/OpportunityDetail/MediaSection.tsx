@@ -24,12 +24,11 @@ const MediaSection: React.FC<MediaSectionProps> = ({
       {hasVideo && (
         <div>
           <h3 className="text-lg font-medium mb-2">Sample Content</h3>
-          <div className="max-w-xl mx-auto">
+          <div className="max-w-2xl mx-auto">
             <VideoPlayer 
               src={videoUrl as string} 
               className="rounded-lg overflow-hidden" 
-              aspectRatio={16/9}
-              height={240}
+              maxHeight={480}
               autoplay={false}
             />
           </div>

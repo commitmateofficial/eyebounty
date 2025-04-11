@@ -16,14 +16,28 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, Sliders } from 'lucide-react';
+import { Search, Filter, Sliders, Tag } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Command,
+  CommandDialog,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+} from "@/components/ui/command";
+import { useNavigate } from 'react-router-dom';
 
 const Opportunities = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [minRate, setMinRate] = useState('');
   const [categories, setCategories] = useState<string[]>([]);
+  const [showTagSearch, setShowTagSearch] = useState(false);
+  const [tagSearchTerm, setTagSearchTerm] = useState('');
+  
+  const navigate = useNavigate();
   
   const { data: opportunities, isLoading, error } = useQuery({
     queryKey: ['opportunities'],
@@ -62,6 +76,18 @@ const Opportunities = () => {
     });
   };
   
+  const filteredTags = (searchTerm: string) => {
+    if (!categories.length) return [];
+    return categories.filter(tag => 
+      tag.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  };
+  
+  const handleTagSelect = (tag: string) => {
+    setSearchTerm(tag);
+    setShowTagSearch(false);
+  };
+  
   const filteredOpportunities = filterOpportunities();
   
   return (
@@ -81,16 +107,56 @@ const Opportunities = () => {
         <div className="container mx-auto py-8 px-4">
           <div className="bg-white p-4 md:p-6 rounded-lg border mb-8">
             <div className="flex flex-col md:flex-row gap-4">
-              <div className="flex-grow">
+              <div className="flex-grow relative">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                   <Input
                     placeholder="Search by title, description or tags..."
-                    className="pl-10"
+                    className="pl-10 pr-10"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    onFocus={() => setShowTagSearch(true)}
                   />
+                  {searchTerm && (
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
+                      className="absolute right-2 top-1/2 transform -translate-y-1/2 h-6 w-6"
+                      onClick={() => setSearchTerm('')}
+                    >
+                      <span className="sr-only">Clear</span>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
+                
+                {showTagSearch && (
+                  <div className="absolute z-10 w-full mt-1 bg-white rounded-md shadow-lg border">
+                    <Command className="rounded-lg border shadow-md">
+                      <CommandInput 
+                        placeholder="Search tags..." 
+                        value={tagSearchTerm}
+                        onValueChange={setTagSearchTerm}
+                      />
+                      <CommandList>
+                        <CommandEmpty>No tags found.</CommandEmpty>
+                        <CommandGroup heading="Available Tags">
+                          {filteredTags(tagSearchTerm).map(tag => (
+                            <CommandItem 
+                              key={tag} 
+                              value={tag}
+                              onSelect={() => handleTagSelect(tag)}
+                              className="flex items-center gap-2"
+                            >
+                              <Tag className="h-4 w-4" />
+                              {tag}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </div>
+                )}
               </div>
               
               <div className="w-full md:w-1/4">
@@ -206,3 +272,4 @@ const Opportunities = () => {
 };
 
 export default Opportunities;
+

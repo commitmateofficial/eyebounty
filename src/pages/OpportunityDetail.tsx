@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { DollarSign, Users, Edit, ChevronLeft, Eye } from 'lucide-react';
+import { DollarSign, Users, Edit, ChevronLeft, Eye, Clock, CheckCircle, XCircle } from 'lucide-react';
 import MediaSection from '@/components/OpportunityDetail/MediaSection';
 
 const OpportunityDetail = () => {
@@ -34,10 +34,10 @@ const OpportunityDetail = () => {
   const { data: applications } = useQuery({
     queryKey: ['applications', id],
     queryFn: async () => {
-      if (!id || !user) return null;
+      if (!id) return null;
       return fetchApplicationsByOpportunity(id);
     },
-    enabled: !!id && !!user,
+    enabled: !!id,
   });
 
   React.useEffect(() => {
@@ -82,6 +82,11 @@ const OpportunityDetail = () => {
       </div>
     );
   }
+
+  // Group applications by status
+  const pendingApplications = applications?.filter(app => app.status === 'pending') || [];
+  const approvedApplications = applications?.filter(app => app.status === 'approved') || [];
+  const rejectedApplications = applications?.filter(app => app.status === 'rejected') || [];
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
@@ -185,7 +190,7 @@ const OpportunityDetail = () => {
             className="mb-6" 
           />
           
-          <Card>
+          <Card className="mb-6">
             <CardHeader>
               <CardTitle>Content Requirements</CardTitle>
               <CardDescription>What we're looking for in your content</CardDescription>
@@ -209,6 +214,119 @@ const OpportunityDetail = () => {
               )}
             </CardFooter>
           </Card>
+          
+          {/* Applications section for brand owners */}
+          {isOwner && applications && applications.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Campaign Applications</CardTitle>
+                <div className="flex gap-4 mt-2">
+                  <div className="flex items-center gap-1 text-blue-600 text-sm">
+                    <Clock className="h-4 w-4" />
+                    <span>{pendingApplications.length} pending</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-green-600 text-sm">
+                    <CheckCircle className="h-4 w-4" />
+                    <span>{approvedApplications.length} approved</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-red-600 text-sm">
+                    <XCircle className="h-4 w-4" />
+                    <span>{rejectedApplications.length} rejected</span>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {pendingApplications.length > 0 && (
+                  <div className="mb-6">
+                    <h3 className="text-lg font-medium mb-3">Pending Applications</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {pendingApplications.map(app => (
+                        <div key={app.id} className="border rounded-lg p-4">
+                          <div className="flex justify-between mb-2">
+                            <h4 className="font-medium">{app.creator_name}</h4>
+                            <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">Pending</span>
+                          </div>
+                          <div className="text-sm text-gray-600 mb-2">
+                            Platform: {app.platform}
+                          </div>
+                          {app.content_url && (
+                            <div className="text-sm mb-2">
+                              <a href={app.content_url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                                View Content
+                              </a>
+                            </div>
+                          )}
+                          <div className="text-sm text-gray-500">
+                            Applied on {new Date(app.applied_at).toLocaleDateString()}
+                          </div>
+                          <div className="flex gap-2 mt-3">
+                            <Button size="sm" variant="outline">Approve</Button>
+                            <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700">Reject</Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                {approvedApplications.length > 0 && (
+                  <div className="mb-6">
+                    <h3 className="text-lg font-medium mb-3">Approved Applications</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {approvedApplications.map(app => (
+                        <div key={app.id} className="border rounded-lg p-4">
+                          <div className="flex justify-between mb-2">
+                            <h4 className="font-medium">{app.creator_name}</h4>
+                            <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">Approved</span>
+                          </div>
+                          <div className="text-sm text-gray-600 mb-2">
+                            Platform: {app.platform}
+                          </div>
+                          {app.content_url && (
+                            <div className="text-sm mb-2">
+                              <a href={app.content_url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                                View Content
+                              </a>
+                            </div>
+                          )}
+                          <div className="text-sm">
+                            <div className="flex justify-between text-gray-500">
+                              <span>Views: {app.view_count.toLocaleString()}</span>
+                              <span className="font-medium text-green-600">${app.earned_amount} earned</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                {rejectedApplications.length > 0 && (
+                  <div>
+                    <h3 className="text-lg font-medium mb-3">Rejected Applications</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {rejectedApplications.map(app => (
+                        <div key={app.id} className="border rounded-lg p-4 opacity-75">
+                          <div className="flex justify-between mb-2">
+                            <h4 className="font-medium">{app.creator_name}</h4>
+                            <span className="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium">Rejected</span>
+                          </div>
+                          <div className="text-sm text-gray-600 mb-2">
+                            Platform: {app.platform}
+                          </div>
+                          {app.notes && (
+                            <div className="mt-2 p-2 bg-gray-50 rounded-md">
+                              <p className="text-sm text-gray-700">Notes: {app.notes}</p>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </main>
       

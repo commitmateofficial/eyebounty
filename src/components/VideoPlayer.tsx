@@ -12,6 +12,7 @@ interface VideoPlayerProps {
   controls?: boolean;
   height?: string | number;
   aspectRatio?: number;
+  compact?: boolean; // Add a compact mode prop
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -22,7 +23,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   muted = true,
   controls = true,
   height = 'auto',
-  aspectRatio
+  aspectRatio,
+  compact = false // Default to false for backward compatibility
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(autoplay);
@@ -75,6 +77,12 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
   };
 
+  // Determine the size based on compact mode
+  const controlButtonSize = compact ? 16 : 24;
+  const muteButtonSize = compact ? 12 : 16;
+  const controlPadding = compact ? 'p-2' : 'p-3';
+  const muteButtonPadding = compact ? 'p-1' : 'p-2';
+
   // Use AspectRatio component if we know the ratio, otherwise fall back to the height prop
   if (videoAspectRatio) {
     return (
@@ -102,18 +110,18 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 <div className="flex justify-end">
                   <button 
                     onClick={(e) => { e.stopPropagation(); toggleMute(); }} 
-                    className="p-2 rounded-full bg-black/30 text-white hover:bg-black/50 transition"
+                    className={`${muteButtonPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
                   >
-                    {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                    {isMuted ? <VolumeX size={muteButtonSize} /> : <Volume2 size={muteButtonSize} />}
                   </button>
                 </div>
                 
                 <div className="flex justify-center">
                   <button 
                     onClick={togglePlay}
-                    className="p-3 rounded-full bg-black/30 text-white hover:bg-black/50 transition"
+                    className={`${controlPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
                   >
-                    {isPlaying ? <Pause size={24} /> : <Play size={24} />}
+                    {isPlaying ? <Pause size={controlButtonSize} /> : <Play size={controlButtonSize} />}
                   </button>
                 </div>
               </div>
@@ -149,18 +157,18 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
           <div className="flex justify-end">
             <button 
               onClick={(e) => { e.stopPropagation(); toggleMute(); }} 
-              className="p-2 rounded-full bg-black/30 text-white hover:bg-black/50 transition"
+              className={`${muteButtonPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
             >
-              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              {isMuted ? <VolumeX size={muteButtonSize} /> : <Volume2 size={muteButtonSize} />}
             </button>
           </div>
           
           <div className="flex justify-center">
             <button 
               onClick={togglePlay}
-              className="p-3 rounded-full bg-black/30 text-white hover:bg-black/50 transition"
+              className={`${controlPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
             >
-              {isPlaying ? <Pause size={24} /> : <Play size={24} />}
+              {isPlaying ? <Pause size={controlButtonSize} /> : <Play size={controlButtonSize} />}
             </button>
           </div>
         </div>

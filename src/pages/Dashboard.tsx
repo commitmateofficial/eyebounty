@@ -1,9 +1,8 @@
-
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { fetchBrandOpportunities, fetchApplicationsByCreator, fetchOpportunities, fetchOpportunityById } from '@/services/opportunityService';
+import { fetchBrandOpportunities, fetchApplicationsByCreator, fetchOpportunities, fetchOpportunityById, fetchApplicationsByOpportunity } from '@/services/opportunityService';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -22,7 +21,7 @@ import {
   TabsTrigger,
 } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, BarChart3, Briefcase, FileText } from 'lucide-react';
+import { Plus, BarChart3, Briefcase, FileText, CheckCircle, Clock, XCircle } from 'lucide-react';
 import OpportunityCard from '@/components/OpportunityCard';
 import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 import { Application, Opportunity } from '@/types/database.types';
@@ -54,6 +53,36 @@ const Dashboard = () => {
     queryFn: () => fetchApplicationsByCreator(userId),
     enabled: !!userId && userRole === 'creator',
   });
+
+  // Fetch all applications for the brand
+  const { data: brandApplications, isLoading: isLoadingApplications } = useQuery({
+    queryKey: ['brandApplications', userId],
+    queryFn: async () => {
+      if (!opportunities) return [];
+      
+      // Fetch applications for each opportunity
+      const applicationsPromises = opportunities.map(async (opp) => {
+        const appData = await fetchApplicationsByOpportunity(opp.id);
+        return {
+          opportunityId: opp.id,
+          opportunityTitle: opp.title,
+          applications: appData || []
+        };
+      });
+      
+      return Promise.all(applicationsPromises);
+    },
+    enabled: !!userId && userRole === 'brand' && !!opportunities,
+  });
+
+  // Helper function to get opportunity titles for applications
+  const getOpportunityTitle = (opportunityId: string): string => {
+    if (opportunities) {
+      const opp = opportunities.find(o => o.id === opportunityId);
+      if (opp) return opp.title;
+    }
+    return 'Unknown Campaign';
+  };
 
   if (!user) {
     return (
@@ -150,14 +179,89 @@ const Dashboard = () => {
 
           <TabsContent value="applications" className="space-y-6">
             <h2 className="text-2xl font-semibold">Applications</h2>
-            <Card>
-              <CardHeader>
-                <CardTitle>Coming Soon</CardTitle>
-                <CardDescription>
-                  Application management will be available in a future update.
-                </CardDescription>
-              </CardHeader>
-            </Card>
+            
+            {isLoadingApplications ? (
+              <div className="flex justify-center p-8">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              </div>
+            ) : !brandApplications || brandApplications.length === 0 ? (
+              <Card>
+                <CardContent className="p-6 text-center">
+                  <p className="text-gray-500 mb-4">No applications yet for your campaigns.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-8">
+                {brandApplications.map((campaignApps) => (
+                  <Card key={campaignApps.opportunityId}>
+                    <CardHeader>
+                      <CardTitle>{campaignApps.opportunityTitle}</CardTitle>
+                      <div className="flex gap-4 mt-2">
+                        <div className="flex items-center gap-1 text-blue-600 text-sm">
+                          <Clock className="h-4 w-4" />
+                          <span>{campaignApps.applications.filter(app => app.status === 'pending').length} pending</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-green-600 text-sm">
+                          <CheckCircle className="h-4 w-4" />
+                          <span>{campaignApps.applications.filter(app => app.status === 'approved').length} approved</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-red-600 text-sm">
+                          <XCircle className="h-4 w-4" />
+                          <span>{campaignApps.applications.filter(app => app.status === 'rejected').length} rejected</span>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {campaignApps.applications.length === 0 ? (
+                        <p className="text-gray-500 text-center py-4">No applications for this campaign yet.</p>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {campaignApps.applications.map((app) => (
+                            <div key={app.id} className="border rounded-lg p-4">
+                              <div className="flex justify-between mb-2">
+                                <h4 className="font-medium">{app.creator_name}</h4>
+                                {app.status === 'pending' && (
+                                  <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">Pending</span>
+                                )}
+                                {app.status === 'approved' && (
+                                  <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">Approved</span>
+                                )}
+                                {app.status === 'rejected' && (
+                                  <span className="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium">Rejected</span>
+                                )}
+                              </div>
+                              <div className="text-sm text-gray-600 mb-2">
+                                Platform: {app.platform}
+                              </div>
+                              {app.content_url && (
+                                <div className="text-sm mb-2">
+                                  <a href={app.content_url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                                    View Content
+                                  </a>
+                                </div>
+                              )}
+                              <div className="text-sm text-gray-500">
+                                Applied on {new Date(app.applied_at).toLocaleDateString()}
+                              </div>
+                              <div className="mt-3">
+                                <Link to={`/opportunities/${campaignApps.opportunityId}`}>
+                                  <Button size="sm">View Campaign Details</Button>
+                                </Link>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                    <CardFooter>
+                      <Link to={`/opportunities/${campaignApps.opportunityId}`} className="text-brand-600 hover:underline text-sm">
+                        View all details and manage applications
+                      </Link>
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="analytics" className="space-y-6">
@@ -222,7 +326,11 @@ const Dashboard = () => {
               ) : (
                 <div className="grid grid-cols-1 gap-4">
                   {creatorApplications.map((application: Application) => (
-                    <ApplicationCard key={application.id} application={application} />
+                    <ApplicationCard 
+                      key={application.id} 
+                      application={application}
+                      opportunityTitle={getOpportunityTitle(application.opportunity_id)}
+                    />
                   ))}
                 </div>
               )}
@@ -245,11 +353,20 @@ const Dashboard = () => {
 };
 
 // Application Card component
-const ApplicationCard = ({ application }: { application: Application }) => {
+const ApplicationCard = ({ 
+  application, 
+  opportunityTitle 
+}: { 
+  application: Application; 
+  opportunityTitle?: string;
+}) => {
   const { data: opportunity } = useQuery({
     queryKey: ['opportunity', application.opportunity_id],
     queryFn: () => fetchOpportunityById(application.opportunity_id),
+    enabled: !opportunityTitle
   });
+
+  const displayTitle = opportunityTitle || opportunity?.title || 'Loading...';
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -266,7 +383,7 @@ const ApplicationCard = ({ application }: { application: Application }) => {
     <Card>
       <CardHeader className="pb-2">
         <div className="flex justify-between items-center">
-          <CardTitle className="text-lg">{opportunity?.title || 'Loading...'}</CardTitle>
+          <CardTitle className="text-lg">{displayTitle}</CardTitle>
           {getStatusBadge(application.status)}
         </div>
         <CardDescription>

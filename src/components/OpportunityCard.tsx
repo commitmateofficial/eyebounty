@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { 
@@ -86,11 +87,11 @@ const OpportunityCard: React.FC<OpportunityProps> = (props) => {
       
       <CardContent className="flex-grow flex flex-col gap-4">
         {hasMedia && videoUrl && (
-          <div className="max-h-[150px] overflow-hidden">
+          <div className="max-h-[120px] overflow-hidden">
             <VideoPlayer 
               src={videoUrl} 
               className="rounded-lg" 
-              height={150}
+              height={120}
               autoplay={false}
               muted={true}
               compact={true}

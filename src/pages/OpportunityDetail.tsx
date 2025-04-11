@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { fetchOpportunityById, fetchApplicationsByOpportunity } from '@/services/opportunityService';
+import { fetchOpportunityById, fetchApplicationsByOpportunity, updateApplicationStatus } from '@/services/opportunityService';
 import { useAuth } from '@/context/AuthContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -10,8 +10,9 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { DollarSign, Users, Edit, ChevronLeft, Eye, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { DollarSign, Users, Edit, ChevronLeft, Eye, Clock, CheckCircle, XCircle, ExternalLink } from 'lucide-react';
 import MediaSection from '@/components/OpportunityDetail/MediaSection';
+import VideoPlayer from '@/components/VideoPlayer';
 
 const OpportunityDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -19,6 +20,7 @@ const OpportunityDetail = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [hasApplied, setHasApplied] = useState(false);
+  const [isProcessing, setIsProcessing] = useState<Record<string, boolean>>({});
 
   // Fetch opportunity data
   const { data: opportunity, isLoading, error } = useQuery({
@@ -31,7 +33,7 @@ const OpportunityDetail = () => {
   });
 
   // Check if the user has already applied to this opportunity
-  const { data: applications } = useQuery({
+  const { data: applications, refetch: refetchApplications } = useQuery({
     queryKey: ['applications', id],
     queryFn: async () => {
       if (!id) return null;
@@ -49,6 +51,28 @@ const OpportunityDetail = () => {
 
   // Check if the current user is the owner
   const isOwner = user && opportunity && user.id === opportunity.brand_id;
+
+  // Handle application status updates (approve/reject)
+  const handleUpdateStatus = async (applicationId: string, status: 'approved' | 'rejected', notes?: string) => {
+    try {
+      setIsProcessing(prev => ({ ...prev, [applicationId]: true }));
+      await updateApplicationStatus(applicationId, status, notes);
+      await refetchApplications();
+      toast({
+        title: `Application ${status === 'approved' ? 'Approved' : 'Rejected'}`,
+        description: `The application has been ${status}.`,
+      });
+    } catch (error) {
+      console.error(`Error ${status === 'approved' ? 'approving' : 'rejecting'} application:`, error);
+      toast({
+        title: 'Error',
+        description: `Failed to ${status === 'approved' ? 'approve' : 'reject'} application. Please try again.`,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsProcessing(prev => ({ ...prev, [applicationId]: false }));
+    }
+  };
 
   if (isLoading) {
     return (
@@ -216,7 +240,7 @@ const OpportunityDetail = () => {
           </Card>
           
           {/* Applications section for brand owners */}
-          {isOwner && applications && applications.length > 0 && (
+          {isOwner && applications && (
             <Card>
               <CardHeader>
                 <CardTitle>Campaign Applications</CardTitle>
@@ -239,7 +263,7 @@ const OpportunityDetail = () => {
                 {pendingApplications.length > 0 && (
                   <div className="mb-6">
                     <h3 className="text-lg font-medium mb-3">Pending Applications</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4">
                       {pendingApplications.map(app => (
                         <div key={app.id} className="border rounded-lg p-4">
                           <div className="flex justify-between mb-2">
@@ -249,19 +273,61 @@ const OpportunityDetail = () => {
                           <div className="text-sm text-gray-600 mb-2">
                             Platform: {app.platform}
                           </div>
+                          
+                          {/* Content preview if available */}
                           {app.content_url && (
-                            <div className="text-sm mb-2">
-                              <a href={app.content_url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
-                                View Content
+                            <div className="mb-3">
+                              <p className="text-sm text-gray-600 mb-1">Submitted Content:</p>
+                              <div className="w-full max-w-lg mx-auto">
+                                <VideoPlayer 
+                                  src={app.content_url} 
+                                  className="rounded-lg mb-2" 
+                                  height={180}
+                                  autoplay={false}
+                                  muted={true}
+                                  compact={true}
+                                />
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Social media link */}
+                          {app.social_media_link && (
+                            <div className="flex items-center gap-1 mb-2 text-sm">
+                              <span className="text-gray-600">Social Media:</span>
+                              <a 
+                                href={app.social_media_link} 
+                                target="_blank" 
+                                rel="noopener noreferrer" 
+                                className="text-brand-600 hover:underline flex items-center"
+                              >
+                                View Profile <ExternalLink className="h-3 w-3 ml-1" />
                               </a>
                             </div>
                           )}
-                          <div className="text-sm text-gray-500">
+                          
+                          <div className="text-sm text-gray-500 mb-3">
                             Applied on {new Date(app.applied_at).toLocaleDateString()}
                           </div>
-                          <div className="flex gap-2 mt-3">
-                            <Button size="sm" variant="outline">Approve</Button>
-                            <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700">Reject</Button>
+                          
+                          <div className="flex gap-2 mt-2">
+                            <Button 
+                              size="sm" 
+                              onClick={() => handleUpdateStatus(app.id, 'approved')}
+                              disabled={isProcessing[app.id]}
+                              className="bg-green-600 hover:bg-green-700"
+                            >
+                              {isProcessing[app.id] ? 'Processing...' : 'Approve'}
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              onClick={() => handleUpdateStatus(app.id, 'rejected', 'Does not meet our requirements')}
+                              disabled={isProcessing[app.id]}
+                              className="text-red-600 hover:text-red-700 border-red-200"
+                            >
+                              {isProcessing[app.id] ? 'Processing...' : 'Reject'}
+                            </Button>
                           </div>
                         </div>
                       ))}
@@ -272,7 +338,7 @@ const OpportunityDetail = () => {
                 {approvedApplications.length > 0 && (
                   <div className="mb-6">
                     <h3 className="text-lg font-medium mb-3">Approved Applications</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4">
                       {approvedApplications.map(app => (
                         <div key={app.id} className="border rounded-lg p-4">
                           <div className="flex justify-between mb-2">
@@ -282,13 +348,39 @@ const OpportunityDetail = () => {
                           <div className="text-sm text-gray-600 mb-2">
                             Platform: {app.platform}
                           </div>
+                          
+                          {/* Content preview if available */}
                           {app.content_url && (
-                            <div className="text-sm mb-2">
-                              <a href={app.content_url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
-                                View Content
+                            <div className="mb-3">
+                              <p className="text-sm text-gray-600 mb-1">Submitted Content:</p>
+                              <div className="w-full max-w-lg mx-auto">
+                                <VideoPlayer 
+                                  src={app.content_url} 
+                                  className="rounded-lg mb-2" 
+                                  height={180}
+                                  autoplay={false}
+                                  muted={true}
+                                  compact={true}
+                                />
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Social media link */}
+                          {app.social_media_link && (
+                            <div className="flex items-center gap-1 mb-2 text-sm">
+                              <span className="text-gray-600">Social Media:</span>
+                              <a 
+                                href={app.social_media_link} 
+                                target="_blank" 
+                                rel="noopener noreferrer" 
+                                className="text-brand-600 hover:underline flex items-center"
+                              >
+                                View Profile <ExternalLink className="h-3 w-3 ml-1" />
                               </a>
                             </div>
                           )}
+                          
                           <div className="text-sm">
                             <div className="flex justify-between text-gray-500">
                               <span>Views: {app.view_count.toLocaleString()}</span>
@@ -304,7 +396,7 @@ const OpportunityDetail = () => {
                 {rejectedApplications.length > 0 && (
                   <div>
                     <h3 className="text-lg font-medium mb-3">Rejected Applications</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4">
                       {rejectedApplications.map(app => (
                         <div key={app.id} className="border rounded-lg p-4 opacity-75">
                           <div className="flex justify-between mb-2">
@@ -314,6 +406,24 @@ const OpportunityDetail = () => {
                           <div className="text-sm text-gray-600 mb-2">
                             Platform: {app.platform}
                           </div>
+                          
+                          {/* Content preview if available */}
+                          {app.content_url && (
+                            <div className="mb-3">
+                              <p className="text-sm text-gray-600 mb-1">Submitted Content:</p>
+                              <div className="w-full max-w-lg mx-auto">
+                                <VideoPlayer 
+                                  src={app.content_url} 
+                                  className="rounded-lg mb-2" 
+                                  height={180}
+                                  autoplay={false}
+                                  muted={true}
+                                  compact={true}
+                                />
+                              </div>
+                            </div>
+                          )}
+                          
                           {app.notes && (
                             <div className="mt-2 p-2 bg-gray-50 rounded-md">
                               <p className="text-sm text-gray-700">Notes: {app.notes}</p>
@@ -322,6 +432,12 @@ const OpportunityDetail = () => {
                         </div>
                       ))}
                     </div>
+                  </div>
+                )}
+                
+                {!pendingApplications.length && !approvedApplications.length && !rejectedApplications.length && (
+                  <div className="text-center py-6">
+                    <p className="text-gray-500">No applications received yet.</p>
                   </div>
                 )}
               </CardContent>

@@ -12,7 +12,7 @@ interface VideoPlayerProps {
   controls?: boolean;
   height?: string | number;
   aspectRatio?: number;
-  compact?: boolean; // Add a compact mode prop
+  compact?: boolean;
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -24,7 +24,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   controls = true,
   height = 'auto',
   aspectRatio,
-  compact = false // Default to false for backward compatibility
+  compact = false
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(autoplay);

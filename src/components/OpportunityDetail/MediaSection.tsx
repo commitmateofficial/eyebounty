@@ -30,7 +30,8 @@ const MediaSection: React.FC<MediaSectionProps> = ({
               className="rounded-lg overflow-hidden" 
               maxHeight={400}
               autoplay={false}
-              aspectRatio={9/16} // Use portrait orientation
+              // Note: This is a fallback ratio that will be overridden when the video loads
+              aspectRatio={9/16}
             />
           </div>
         </div>

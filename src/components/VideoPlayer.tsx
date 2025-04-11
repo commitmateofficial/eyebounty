@@ -33,6 +33,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [isMuted, setIsMuted] = useState(muted);
   const [isHovering, setIsHovering] = useState(false);
   const [videoAspectRatio, setVideoAspectRatio] = useState(aspectRatio || 16/9);
+  const [naturalAspectRatio, setNaturalAspectRatio] = useState<number | null>(null);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -56,10 +57,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   useEffect(() => {
     if (aspectRatio) {
       setVideoAspectRatio(aspectRatio);
-    } else if (videoRef.current && videoRef.current.videoWidth && videoRef.current.videoHeight) {
-      setVideoAspectRatio(videoRef.current.videoWidth / videoRef.current.videoHeight);
+    } else if (naturalAspectRatio) {
+      setVideoAspectRatio(naturalAspectRatio);
     }
-  }, [aspectRatio]);
+  }, [aspectRatio, naturalAspectRatio]);
 
   const togglePlay = () => {
     setIsPlaying(!isPlaying);
@@ -74,7 +75,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
       const videoWidth = videoRef.current.videoWidth;
       const videoHeight = videoRef.current.videoHeight;
       if (videoWidth > 0 && videoHeight > 0) {
-        setVideoAspectRatio(videoWidth / videoHeight);
+        const ratio = videoWidth / videoHeight;
+        setNaturalAspectRatio(ratio);
+        setVideoAspectRatio(ratio);
       }
     }
   };
@@ -88,99 +91,50 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   // Apply max height constraint style
   const maxHeightStyle = { maxHeight: `${maxHeight}px` };
 
-  // Use AspectRatio component if we know the ratio, otherwise fall back to the height prop
-  if (videoAspectRatio) {
-    return (
-      <div className={`relative overflow-hidden rounded-lg ${className}`} style={maxHeightStyle}>
-        <AspectRatio ratio={videoAspectRatio}>
-          <div 
-            className="relative w-full h-full"
-            onMouseEnter={() => setIsHovering(true)}
-            onMouseLeave={() => setIsHovering(false)}
-          >
-            <video
-              ref={videoRef}
-              src={src}
-              className="w-full h-full object-cover"
-              loop={loop}
-              muted={isMuted}
-              autoPlay={autoplay}
-              onClick={togglePlay}
-              playsInline
-              onLoadedMetadata={handleLoadedMetadata}
-            />
-            
-            {controls && (isHovering || !isPlaying) && (
-              <div className="absolute inset-0 flex flex-col justify-between p-4 bg-gradient-to-t from-black/50 to-transparent">
-                <div className="flex justify-end">
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); toggleMute(); }} 
-                    className={`${muteButtonPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
-                  >
-                    {isMuted ? <VolumeX size={muteButtonSize} /> : <Volume2 size={muteButtonSize} />}
-                  </button>
-                </div>
-                
-                <div className="flex justify-center">
-                  <button 
-                    onClick={togglePlay}
-                    className={`${controlPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
-                  >
-                    {isPlaying ? <Pause size={controlButtonSize} /> : <Play size={controlButtonSize} />}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </AspectRatio>
-      </div>
-    );
-  }
-
-  // Fall back to height-based layout if aspect ratio is unknown
+  // We'll always use the AspectRatio component to maintain proper proportions
   return (
-    <div 
-      className={`relative rounded-lg overflow-hidden ${className}`}
-      style={{ 
-        height, 
-        maxHeight: `${maxHeight}px` 
-      }}
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
-    >
-      <video
-        ref={videoRef}
-        src={src}
-        className="w-full h-full object-cover"
-        loop={loop}
-        muted={isMuted}
-        autoPlay={autoplay}
-        onClick={togglePlay}
-        playsInline
-        onLoadedMetadata={handleLoadedMetadata}
-      />
-      
-      {controls && (isHovering || !isPlaying) && (
-        <div className="absolute inset-0 flex flex-col justify-between p-4 bg-gradient-to-t from-black/50 to-transparent">
-          <div className="flex justify-end">
-            <button 
-              onClick={(e) => { e.stopPropagation(); toggleMute(); }} 
-              className={`${muteButtonPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
-            >
-              {isMuted ? <VolumeX size={muteButtonSize} /> : <Volume2 size={muteButtonSize} />}
-            </button>
-          </div>
+    <div className={`relative overflow-hidden rounded-lg ${className}`} style={maxHeightStyle}>
+      <AspectRatio ratio={videoAspectRatio}>
+        <div 
+          className="relative w-full h-full"
+          onMouseEnter={() => setIsHovering(true)}
+          onMouseLeave={() => setIsHovering(false)}
+        >
+          <video
+            ref={videoRef}
+            src={src}
+            className="w-full h-full object-contain"
+            loop={loop}
+            muted={isMuted}
+            autoPlay={autoplay}
+            onClick={togglePlay}
+            playsInline
+            onLoadedMetadata={handleLoadedMetadata}
+          />
           
-          <div className="flex justify-center">
-            <button 
-              onClick={togglePlay}
-              className={`${controlPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
-            >
-              {isPlaying ? <Pause size={controlButtonSize} /> : <Play size={controlButtonSize} />}
-            </button>
-          </div>
+          {controls && (isHovering || !isPlaying) && (
+            <div className="absolute inset-0 flex flex-col justify-between p-4 bg-gradient-to-t from-black/50 to-transparent">
+              <div className="flex justify-end">
+                <button 
+                  onClick={(e) => { e.stopPropagation(); toggleMute(); }} 
+                  className={`${muteButtonPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
+                >
+                  {isMuted ? <VolumeX size={muteButtonSize} /> : <Volume2 size={muteButtonSize} />}
+                </button>
+              </div>
+              
+              <div className="flex justify-center">
+                <button 
+                  onClick={togglePlay}
+                  className={`${controlPadding} rounded-full bg-black/30 text-white hover:bg-black/50 transition`}
+                >
+                  {isPlaying ? <Pause size={controlButtonSize} /> : <Play size={controlButtonSize} />}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </AspectRatio>
     </div>
   );
 };

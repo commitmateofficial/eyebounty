@@ -21,10 +21,11 @@ const Index = () => {
     queryKey: ['opportunities', 'featured'],
     queryFn: async () => {
       const allOpportunities = await fetchOpportunities();
-      // Filter for active opportunities and get the first 3
+      // Filter for active opportunities, sort by creation date (newest first), and get the first 4
       return allOpportunities
         .filter(opp => opp.status === 'active')
-        .slice(0, 3);
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, 4);
     },
   });
   
@@ -55,8 +56,8 @@ const Index = () => {
             </div>
             
             {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {[1, 2, 3].map((i) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                {[1, 2, 3, 4].map((i) => (
                   <div key={i} className="border rounded-lg p-6">
                     <Skeleton className="h-6 w-3/4 mb-4" />
                     <Skeleton className="h-4 w-1/2 mb-2" />
@@ -70,7 +71,7 @@ const Index = () => {
                 <p className="text-red-500">Failed to load opportunities. Please try again later.</p>
               </div>
             ) : opportunities && opportunities.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                 {opportunities.map((opportunity) => (
                   <OpportunityCard 
                     key={opportunity.id} 

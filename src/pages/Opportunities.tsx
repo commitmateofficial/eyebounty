@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -30,8 +31,8 @@ import { useNavigate } from 'react-router-dom';
 
 const Opportunities = () => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [minRate, setMinRate] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [minRate, setMinRate] = useState('any');
   const [categories, setCategories] = useState<string[]>([]);
   const [showTagSearch, setShowTagSearch] = useState(false);
   const [tagSearchTerm, setTagSearchTerm] = useState('');
@@ -63,12 +64,12 @@ const Opportunities = () => {
           tag.toLowerCase().includes(searchTerm.toLowerCase())
         ));
       
-      const matchesCategory = selectedCategory === '' || 
+      const matchesCategory = selectedCategory === 'all' || 
         (opportunity.tags && opportunity.tags.some(tag => 
           tag.toLowerCase() === selectedCategory.toLowerCase()
         ));
       
-      const matchesRate = minRate === '' || opportunity.payment_rate >= Number(minRate);
+      const matchesRate = minRate === 'any' || opportunity.payment_rate >= Number(minRate);
       
       return matchesSearch && matchesCategory && matchesRate;
     });
@@ -163,7 +164,7 @@ const Opportunities = () => {
                     <SelectValue placeholder="Category" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Categories</SelectItem>
+                    <SelectItem value="all">All Categories</SelectItem>
                     {categories.map(category => (
                       <SelectItem key={category} value={category}>{category}</SelectItem>
                     ))}
@@ -177,7 +178,7 @@ const Opportunities = () => {
                     <SelectValue placeholder="Min Rate" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Any Rate</SelectItem>
+                    <SelectItem value="any">Any Rate</SelectItem>
                     <SelectItem value="1">$1+ per 1k views</SelectItem>
                     <SelectItem value="3">$3+ per 1k views</SelectItem>
                     <SelectItem value="5">$5+ per 1k views</SelectItem>
@@ -192,16 +193,16 @@ const Opportunities = () => {
               </Button>
             </div>
             
-            {(selectedCategory || minRate) && (
+            {(selectedCategory !== 'all' || minRate !== 'any') && (
               <div className="mt-4 flex items-center gap-2">
                 <Sliders className="h-4 w-4 text-gray-500" />
                 <span className="text-sm text-gray-500">Active filters:</span>
-                {selectedCategory && (
+                {selectedCategory !== 'all' && (
                   <Badge variant="outline" className="gap-1">
                     Category: {selectedCategory}
                   </Badge>
                 )}
-                {minRate && (
+                {minRate !== 'any' && (
                   <Badge variant="outline" className="gap-1">
                     Min Rate: ${minRate}
                   </Badge>
@@ -210,8 +211,8 @@ const Opportunities = () => {
                   variant="link" 
                   className="text-sm p-0 h-auto" 
                   onClick={() => {
-                    setSelectedCategory('');
-                    setMinRate('');
+                    setSelectedCategory('all');
+                    setMinRate('any');
                   }}
                 >
                   Clear all
@@ -253,8 +254,8 @@ const Opportunities = () => {
               <Button 
                 onClick={() => {
                   setSearchTerm('');
-                  setSelectedCategory('');
-                  setMinRate('');
+                  setSelectedCategory('all');
+                  setMinRate('any');
                 }}
               >
                 Reset Filters

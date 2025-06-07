@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -22,12 +21,27 @@ const OpportunityDetail = () => {
   const [hasApplied, setHasApplied] = useState(false);
   const [isProcessing, setIsProcessing] = useState<Record<string, boolean>>({});
 
+  console.log('OpportunityDetail: Component mounted with id:', id);
+  console.log('OpportunityDetail: User:', user);
+  console.log('OpportunityDetail: User role:', userRole);
+
   // Fetch opportunity data
   const { data: opportunity, isLoading, error } = useQuery({
     queryKey: ['opportunity', id],
     queryFn: async () => {
-      if (!id) return null;
-      return fetchOpportunityById(id);
+      console.log('OpportunityDetail: Fetching opportunity with id:', id);
+      if (!id) {
+        console.log('OpportunityDetail: No id provided');
+        return null;
+      }
+      try {
+        const result = await fetchOpportunityById(id);
+        console.log('OpportunityDetail: Fetched opportunity:', result);
+        return result;
+      } catch (error) {
+        console.error('OpportunityDetail: Error fetching opportunity:', error);
+        throw error;
+      }
     },
     enabled: !!id,
   });
@@ -36,21 +50,35 @@ const OpportunityDetail = () => {
   const { data: applications, refetch: refetchApplications } = useQuery({
     queryKey: ['applications', id],
     queryFn: async () => {
+      console.log('OpportunityDetail: Fetching applications for opportunity:', id);
       if (!id) return null;
-      return fetchApplicationsByOpportunity(id);
+      try {
+        const result = await fetchApplicationsByOpportunity(id);
+        console.log('OpportunityDetail: Fetched applications:', result);
+        return result;
+      } catch (error) {
+        console.error('OpportunityDetail: Error fetching applications:', error);
+        return [];
+      }
     },
     enabled: !!id,
   });
 
   React.useEffect(() => {
+    console.log('OpportunityDetail: Checking if user has applied');
+    console.log('OpportunityDetail: User:', user);
+    console.log('OpportunityDetail: Applications:', applications);
+    
     if (user && applications) {
       const userApplication = applications.find(app => app.creator_id === user.id);
+      console.log('OpportunityDetail: User application found:', userApplication);
       setHasApplied(!!userApplication);
     }
   }, [user, applications]);
 
   // Check if the current user is the owner
   const isOwner = user && opportunity && user.id === opportunity.brand_id;
+  console.log('OpportunityDetail: Is owner:', isOwner);
 
   // Handle application status updates (approve/reject)
   const handleUpdateStatus = async (applicationId: string, status: 'approved' | 'rejected', notes?: string) => {
@@ -74,7 +102,12 @@ const OpportunityDetail = () => {
     }
   };
 
+  console.log('OpportunityDetail: Loading state:', isLoading);
+  console.log('OpportunityDetail: Error state:', error);
+  console.log('OpportunityDetail: Opportunity data:', opportunity);
+
   if (isLoading) {
+    console.log('OpportunityDetail: Rendering loading state');
     return (
       <div className="min-h-screen flex flex-col">
         <Navbar />
@@ -87,6 +120,8 @@ const OpportunityDetail = () => {
   }
 
   if (error || !opportunity) {
+    console.log('OpportunityDetail: Rendering error state');
+    console.error('OpportunityDetail: Error details:', error);
     return (
       <div className="min-h-screen flex flex-col">
         <Navbar />
@@ -95,6 +130,11 @@ const OpportunityDetail = () => {
             <Card>
               <CardContent className="p-6">
                 <p className="text-red-500">Error loading opportunity. It may not exist or has been removed.</p>
+                {error && (
+                  <p className="text-red-400 text-sm mt-2">
+                    Error details: {error instanceof Error ? error.message : 'Unknown error'}
+                  </p>
+                )}
                 <Link to="/opportunities" className="text-primary hover:underline block mt-4">
                   Browse other opportunities
                 </Link>
@@ -106,6 +146,8 @@ const OpportunityDetail = () => {
       </div>
     );
   }
+
+  console.log('OpportunityDetail: Rendering opportunity details');
 
   // Group applications by status
   const pendingApplications = applications?.filter(app => app.status === 'pending') || [];
@@ -208,11 +250,13 @@ const OpportunityDetail = () => {
             </Card>
           </div>
           
-          <MediaSection 
-            videoUrl={opportunity.sample_video_url} 
-            productImages={opportunity.product_images}
-            className="mb-6" 
-          />
+          {(opportunity.sample_video_url || (opportunity.product_images && opportunity.product_images.length > 0)) && (
+            <MediaSection 
+              videoUrl={opportunity.sample_video_url} 
+              productImages={opportunity.product_images}
+              className="mb-6" 
+            />
+          )}
           
           <Card className="mb-6">
             <CardHeader>

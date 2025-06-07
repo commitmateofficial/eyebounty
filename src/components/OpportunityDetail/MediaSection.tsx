@@ -28,10 +28,10 @@ const MediaSection: React.FC<MediaSectionProps> = ({
             <VideoPlayer 
               src={videoUrl as string} 
               className="rounded-lg overflow-hidden" 
-              maxHeight={400}
               autoplay={false}
-              // Note: This is a fallback ratio that will be overridden when the video loads
-              aspectRatio={9/16}
+              muted={true}
+              controls={true}
+              loop={true}
             />
           </div>
         </div>

@@ -118,11 +118,16 @@ const Dashboard = () => {
               Manage your creator marketing campaigns
             </p>
           </div>
-          <Link to="/create-opportunity">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" /> Create New Campaign
-            </Button>
-          </Link>
+          <div className="flex gap-2">
+            <Link to="/opportunities">
+              <Button variant="outline">Browse All Opportunities</Button>
+            </Link>
+            <Link to="/create-opportunity">
+              <Button>
+                <Plus className="mr-2 h-4 w-4" /> Create New Campaign
+              </Button>
+            </Link>
+          </div>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
@@ -276,11 +281,16 @@ const Dashboard = () => {
   const renderCreatorDashboard = () => {
     return (
       <div className="container mx-auto max-w-7xl py-8 px-4">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Creator Dashboard</h1>
-          <p className="text-gray-600 mt-1">
-            Find and manage your brand collaborations
-          </p>
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+          <div>
+            <h1 className="text-3xl font-bold">Creator Dashboard</h1>
+            <p className="text-gray-600 mt-1">
+              Find and manage your brand collaborations
+            </p>
+          </div>
+          <Link to="/opportunities">
+            <Button>Browse All Opportunities</Button>
+          </Link>
         </div>
 
         <Tabs defaultValue="opportunities" className="space-y-6">
@@ -290,7 +300,12 @@ const Dashboard = () => {
           </TabsList>
 
           <TabsContent value="opportunities" className="space-y-6">
-            <h3 className="text-xl font-semibold mb-4">Available Opportunities</h3>
+            <div className="flex justify-between items-center">
+              <h3 className="text-xl font-semibold">Available Opportunities</h3>
+              <Link to="/opportunities">
+                <Button variant="outline">View All Opportunities</Button>
+              </Link>
+            </div>
             {isLoadingAllOpportunities ? (
               <div className="flex justify-center p-8">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>

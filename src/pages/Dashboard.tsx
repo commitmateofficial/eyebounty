@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -5,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { fetchBrandOpportunities, fetchApplicationsByCreator, fetchOpportunities, fetchOpportunityById, fetchApplicationsByOpportunity } from '@/services/opportunityService';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import SimpleVideoPlayer from '@/components/OpportunityDetail/SimpleVideoPlayer';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -220,9 +222,9 @@ const Dashboard = () => {
                       {campaignApps.applications.length === 0 ? (
                         <p className="text-gray-500 text-center py-4">No applications for this campaign yet.</p>
                       ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                           {campaignApps.applications.map((app) => (
-                            <div key={app.id} className="border rounded-lg p-4">
+                            <div key={app.id} className="border rounded-lg p-4 space-y-4">
                               <div className="flex justify-between mb-2">
                                 <h4 className="font-medium">{app.creator_name}</h4>
                                 {app.status === 'pending' && (
@@ -235,22 +237,31 @@ const Dashboard = () => {
                                   <span className="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium">Rejected</span>
                                 )}
                               </div>
-                              <div className="text-sm text-gray-600 mb-2">
-                                Platform: {app.platform}
-                              </div>
+                              
                               {app.content_url && (
-                                <div className="text-sm mb-2">
-                                  <a href={app.content_url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
-                                    View Content
-                                  </a>
+                                <div className="flex justify-center">
+                                  <SimpleVideoPlayer 
+                                    src={app.content_url} 
+                                    className="rounded-lg shadow-lg"
+                                  />
                                 </div>
                               )}
-                              <div className="text-sm text-gray-500">
-                                Applied on {new Date(app.applied_at).toLocaleDateString()}
+                              
+                              <div className="text-sm text-gray-600 space-y-1">
+                                <div>Platform: {app.platform}</div>
+                                <div>Applied on {new Date(app.applied_at).toLocaleDateString()}</div>
+                                {app.social_media_link && (
+                                  <div>
+                                    <a href={app.social_media_link} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                                      View Original Post
+                                    </a>
+                                  </div>
+                                )}
                               </div>
+                              
                               <div className="mt-3">
                                 <Link to={`/opportunities/${campaignApps.opportunityId}`}>
-                                  <Button size="sm">View Campaign Details</Button>
+                                  <Button size="sm" className="w-full">View Campaign Details</Button>
                                 </Link>
                               </div>
                             </div>

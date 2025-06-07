@@ -10,6 +10,7 @@ import { Opportunity } from '@/types/database.types';
 import AuthRoute from '@/components/AuthRoute';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import SimpleVideoPlayer from '@/components/OpportunityDetail/SimpleVideoPlayer';
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -259,15 +260,13 @@ const ApplyOpportunity = () => {
                 {opportunity.sample_video_url && (
                   <div className="mb-6">
                     <h3 className="text-sm font-medium mb-2">Sample Content</h3>
-                    <div className="rounded-lg overflow-hidden bg-gray-100 aspect-video">
-                      <video 
+                    <div className="flex justify-center">
+                      <SimpleVideoPlayer 
                         src={opportunity.sample_video_url} 
-                        controls
-                        className="w-full h-full object-contain"
-                        poster="/placeholder.svg"
+                        className="rounded-lg shadow-lg"
                       />
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-gray-500 mt-2 text-center">
                       Reference video from the brand
                     </p>
                   </div>
@@ -305,13 +304,14 @@ const ApplyOpportunity = () => {
                             </label>
                           </div>
                         ) : (
-                          <div className="rounded-lg overflow-hidden bg-gray-100 aspect-video">
-                            <video 
-                              src={previewUrl} 
-                              controls
-                              className="w-full h-full object-contain"
-                            />
-                            <div className="flex justify-between items-center mt-2">
+                          <div>
+                            <div className="flex justify-center mb-2">
+                              <SimpleVideoPlayer 
+                                src={previewUrl} 
+                                className="rounded-lg shadow-lg"
+                              />
+                            </div>
+                            <div className="flex justify-between items-center">
                               <p className="text-sm text-gray-500">
                                 {contentVideo?.name} ({(contentVideo?.size || 0) / (1024 * 1024) < 1 
                                   ? `${((contentVideo?.size || 0) / 1024).toFixed(2)} KB` 

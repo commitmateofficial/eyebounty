@@ -21,7 +21,10 @@ const Index = () => {
     queryKey: ['opportunities', 'featured'],
     queryFn: async () => {
       const allOpportunities = await fetchOpportunities();
-      return allOpportunities.slice(0, 3); // Show only 3 for the featured section
+      // Filter for active opportunities and get the first 3
+      return allOpportunities
+        .filter(opp => opp.status === 'active')
+        .slice(0, 3);
     },
   });
   
@@ -71,17 +74,26 @@ const Index = () => {
                 {opportunities.map((opportunity) => (
                   <OpportunityCard 
                     key={opportunity.id} 
-                    {...opportunity} 
+                    id={opportunity.id}
+                    title={opportunity.title}
+                    brand={opportunity.brand}
+                    description={opportunity.description}
                     paymentRate={opportunity.payment_rate}
                     totalBudget={opportunity.total_budget}
                     capPerCreator={opportunity.cap_per_creator}
                     createdAt={opportunity.created_at}
+                    tags={opportunity.tags}
+                    brand_id={opportunity.brand_id}
+                    requirements={opportunity.requirements}
+                    status={opportunity.status}
+                    sample_video_url={opportunity.sample_video_url}
+                    product_images={opportunity.product_images}
                   />
                 ))}
               </div>
             ) : (
               <div className="text-center py-12">
-                <p className="text-gray-500">No opportunities available at the moment.</p>
+                <p className="text-gray-500">No active opportunities available at the moment.</p>
                 <Link to="/create-opportunity" className="mt-4 inline-block">
                   <Button>Create an Opportunity</Button>
                 </Link>

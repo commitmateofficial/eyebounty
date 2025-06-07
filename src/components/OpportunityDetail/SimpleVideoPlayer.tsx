@@ -1,6 +1,6 @@
 
 import React, { useRef, useState } from 'react';
-import { Play, Pause, Volume2, VolumeX } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize } from 'lucide-react';
 
 interface SimpleVideoPlayerProps {
   src: string;
@@ -15,6 +15,7 @@ const SimpleVideoPlayer: React.FC<SimpleVideoPlayerProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [showControls, setShowControls] = useState(true);
+  const [isScaledUp, setIsScaledUp] = useState(false);
 
   const togglePlay = () => {
     if (videoRef.current) {
@@ -36,21 +37,31 @@ const SimpleVideoPlayer: React.FC<SimpleVideoPlayerProps> = ({
     }
   };
 
+  const toggleScale = () => {
+    setIsScaledUp(!isScaledUp);
+  };
+
   const handleVideoClick = () => {
     togglePlay();
   };
 
+  const containerSize = isScaledUp 
+    ? { maxWidth: '500px', maxHeight: '600px' }
+    : { maxWidth: '280px', maxHeight: '350px' };
+
+  const videoMaxHeight = isScaledUp ? 'max-h-[600px]' : 'max-h-[350px]';
+
   return (
     <div 
-      className={`relative bg-black rounded-lg overflow-hidden ${className}`}
+      className={`relative bg-black rounded-lg overflow-hidden transition-all duration-300 ${className}`}
       onMouseEnter={() => setShowControls(true)}
       onMouseLeave={() => setShowControls(!isPlaying)}
-      style={{ maxWidth: '280px', maxHeight: '350px' }}
+      style={containerSize}
     >
       <video
         ref={videoRef}
         src={src}
-        className="w-full h-auto max-h-[350px] object-contain cursor-pointer"
+        className={`w-full h-auto ${videoMaxHeight} object-contain cursor-pointer transition-all duration-300`}
         onClick={handleVideoClick}
         muted={isMuted}
         loop
@@ -65,7 +76,13 @@ const SimpleVideoPlayer: React.FC<SimpleVideoPlayerProps> = ({
       {showControls && (
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 flex flex-col justify-between p-3">
           {/* Top controls */}
-          <div className="flex justify-end">
+          <div className="flex justify-between">
+            <button 
+              onClick={(e) => { e.stopPropagation(); toggleScale(); }} 
+              className="p-1.5 rounded-full bg-black/30 text-white hover:bg-black/50 transition"
+            >
+              <Maximize size={14} />
+            </button>
             <button 
               onClick={(e) => { e.stopPropagation(); toggleMute(); }} 
               className="p-1.5 rounded-full bg-black/30 text-white hover:bg-black/50 transition"

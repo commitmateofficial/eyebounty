@@ -45,12 +45,12 @@ const SimpleVideoPlayer: React.FC<SimpleVideoPlayerProps> = ({
       className={`relative bg-black rounded-lg overflow-hidden ${className}`}
       onMouseEnter={() => setShowControls(true)}
       onMouseLeave={() => setShowControls(!isPlaying)}
-      style={{ maxWidth: '400px', maxHeight: '600px' }}
+      style={{ maxWidth: '280px', maxHeight: '350px' }}
     >
       <video
         ref={videoRef}
         src={src}
-        className="w-full h-auto max-h-[600px] object-contain cursor-pointer"
+        className="w-full h-auto max-h-[350px] object-contain cursor-pointer"
         onClick={handleVideoClick}
         muted={isMuted}
         loop
@@ -63,14 +63,14 @@ const SimpleVideoPlayer: React.FC<SimpleVideoPlayerProps> = ({
       />
       
       {showControls && (
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 flex flex-col justify-between p-4">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 flex flex-col justify-between p-3">
           {/* Top controls */}
           <div className="flex justify-end">
             <button 
               onClick={(e) => { e.stopPropagation(); toggleMute(); }} 
-              className="p-2 rounded-full bg-black/30 text-white hover:bg-black/50 transition"
+              className="p-1.5 rounded-full bg-black/30 text-white hover:bg-black/50 transition"
             >
-              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
             </button>
           </div>
           
@@ -78,9 +78,9 @@ const SimpleVideoPlayer: React.FC<SimpleVideoPlayerProps> = ({
           <div className="flex justify-center">
             <button 
               onClick={togglePlay}
-              className="p-3 rounded-full bg-black/30 text-white hover:bg-black/50 transition"
+              className="p-2.5 rounded-full bg-black/30 text-white hover:bg-black/50 transition"
             >
-              {isPlaying ? <Pause size={24} /> : <Play size={24} />}
+              {isPlaying ? <Pause size={20} /> : <Play size={20} />}
             </button>
           </div>
           

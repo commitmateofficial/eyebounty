@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import { DollarSign, Users, Edit, ChevronLeft, Eye, Clock, CheckCircle, XCircle, ExternalLink } from 'lucide-react';
 import MediaSection from '@/components/OpportunityDetail/MediaSection';
-import VideoPlayer from '@/components/VideoPlayer';
+import SimpleVideoPlayer from '@/components/OpportunityDetail/SimpleVideoPlayer';
 
 const OpportunityDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -322,14 +322,10 @@ const OpportunityDetail = () => {
                           {app.content_url && (
                             <div className="mb-3">
                               <p className="text-sm text-gray-600 mb-1">Submitted Content:</p>
-                              <div className="w-full max-w-lg mx-auto">
-                                <VideoPlayer 
+                              <div className="flex justify-center">
+                                <SimpleVideoPlayer 
                                   src={app.content_url} 
-                                  className="rounded-lg mb-2" 
-                                  height={180}
-                                  autoplay={false}
-                                  muted={true}
-                                  compact={true}
+                                  className="rounded-lg shadow-lg"
                                 />
                               </div>
                             </div>
@@ -397,14 +393,10 @@ const OpportunityDetail = () => {
                           {app.content_url && (
                             <div className="mb-3">
                               <p className="text-sm text-gray-600 mb-1">Submitted Content:</p>
-                              <div className="w-full max-w-lg mx-auto">
-                                <VideoPlayer 
+                              <div className="flex justify-center">
+                                <SimpleVideoPlayer 
                                   src={app.content_url} 
-                                  className="rounded-lg mb-2" 
-                                  height={180}
-                                  autoplay={false}
-                                  muted={true}
-                                  compact={true}
+                                  className="rounded-lg shadow-lg"
                                 />
                               </div>
                             </div>
@@ -455,14 +447,10 @@ const OpportunityDetail = () => {
                           {app.content_url && (
                             <div className="mb-3">
                               <p className="text-sm text-gray-600 mb-1">Submitted Content:</p>
-                              <div className="w-full max-w-lg mx-auto">
-                                <VideoPlayer 
+                              <div className="flex justify-center">
+                                <SimpleVideoPlayer 
                                   src={app.content_url} 
-                                  className="rounded-lg mb-2" 
-                                  height={180}
-                                  autoplay={false}
-                                  muted={true}
-                                  compact={true}
+                                  className="rounded-lg shadow-lg"
                                 />
                               </div>
                             </div>

@@ -1,6 +1,6 @@
 
 import React from 'react';
-import VideoPlayer from '@/components/VideoPlayer';
+import SimpleVideoPlayer from './SimpleVideoPlayer';
 import ImageGallery from '@/components/ImageGallery';
 
 interface MediaSectionProps {
@@ -19,19 +19,17 @@ const MediaSection: React.FC<MediaSectionProps> = ({
   
   if (!hasVideo && !hasImages) return null;
   
+  console.log('MediaSection: Rendering with video URL:', videoUrl);
+  
   return (
     <div className={`grid grid-cols-1 gap-6 ${className}`}>
       {hasVideo && (
         <div>
           <h3 className="text-lg font-medium mb-2">Sample Content</h3>
-          <div className="max-w-sm mx-auto">
-            <VideoPlayer 
+          <div className="flex justify-center">
+            <SimpleVideoPlayer 
               src={videoUrl as string} 
-              className="rounded-lg overflow-hidden" 
-              autoplay={false}
-              muted={true}
-              controls={true}
-              loop={true}
+              className="rounded-lg shadow-lg"
             />
           </div>
         </div>

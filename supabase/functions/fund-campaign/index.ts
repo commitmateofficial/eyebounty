@@ -78,10 +78,11 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         email,
-        amount: Math.round(amount * 100), // Convert to kobo (Paystack expects amount in kobo)
+        amount: Math.round(amount * 100), // Convert to kobo/cents
         reference,
         callback_url: `${req.headers.get('origin')}/dashboard?payment=success`,
-        currency: 'NGN', // Explicitly set currency
+        // Remove currency to use account default, or use USD for testing
+        // currency: 'USD', // Uncomment and change if needed
         metadata: {
           opportunity_id: opportunityId,
           brand_id: user.id,

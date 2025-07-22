@@ -59,6 +59,15 @@ serve(async (req) => {
 
     // Initialize payment with Paystack
     const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY');
+    
+    if (!paystackSecretKey) {
+      console.error('PAYSTACK_SECRET_KEY is not set');
+      return new Response(
+        JSON.stringify({ error: 'Payment service configuration error' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const reference = `campaign_${opportunityId}_${Date.now()}`;
 
     const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
@@ -72,6 +81,7 @@ serve(async (req) => {
         amount: Math.round(amount * 100), // Convert to kobo (Paystack expects amount in kobo)
         reference,
         callback_url: `${req.headers.get('origin')}/dashboard?payment=success`,
+        currency: 'NGN', // Explicitly set currency
         metadata: {
           opportunity_id: opportunityId,
           brand_id: user.id,

@@ -30,9 +30,19 @@ serve(async (req) => {
 
     // Verify payment with Paystack
     const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY');
+    
+    if (!paystackSecretKey) {
+      console.error('PAYSTACK_SECRET_KEY is not set');
+      return new Response(
+        JSON.stringify({ error: 'Payment service configuration error' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
       headers: {
         'Authorization': `Bearer ${paystackSecretKey}`,
+        'Content-Type': 'application/json',
       },
     });
 

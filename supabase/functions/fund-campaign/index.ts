@@ -78,11 +78,10 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         email,
-        amount: Math.round(amount * 100), // Convert to kobo/cents
+        amount: Math.round(amount * 100), // Convert to cents (KES uses cents like NGN kobo)
         reference,
         callback_url: `${req.headers.get('origin')}/dashboard?payment=success`,
-        // Remove currency to use account default, or use USD for testing
-        // currency: 'USD', // Uncomment and change if needed
+        currency: 'KES', // Kenyan Shilling
         metadata: {
           opportunity_id: opportunityId,
           brand_id: user.id,

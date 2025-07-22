@@ -1,5 +1,14 @@
 
-project_id = "your-project-id"
+project_id = "iuwbciclauithdyeujuv"
+
+[functions.fund-campaign]
+verify_jwt = true
+
+[functions.verify-payment]
+verify_jwt = false
+
+[functions.process-creator-payout]
+verify_jwt = false
 
 [functions.social-media-views]
 verify_jwt = false

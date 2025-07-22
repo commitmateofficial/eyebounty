@@ -18,6 +18,7 @@ import EditOpportunity from "./pages/EditOpportunity";
 import ApplyOpportunity from "./pages/ApplyOpportunity";
 import HowItWorks from "./pages/HowItWorks";
 import Profile from "./pages/Profile";
+import ProfileSettings from "./pages/ProfileSettings";
 import NotFound from "./pages/NotFound";
 
 // Create a new QueryClient instance
@@ -49,6 +50,14 @@ const App = () => {
                   element={
                     <AuthRoute>
                       <Profile />
+                    </AuthRoute>
+                  } 
+                />
+                <Route 
+                  path="/profile-settings" 
+                  element={
+                    <AuthRoute allowedRoles={['creator']}>
+                      <ProfileSettings />
                     </AuthRoute>
                   } 
                 />

@@ -30,9 +30,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from '@/hooks/use-toast';
-import { ChevronLeft, PlusCircle, DollarSign, Tag, Upload, X } from 'lucide-react';
+import { ChevronLeft, PlusCircle, DollarSign, Tag, Upload, X, CreditCard } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
+import { initiateCampaignFunding } from '@/services/opportunityService';
 
 const opportunitySchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters"),
@@ -62,6 +63,9 @@ const CreateOpportunity = () => {
   const [productImages, setProductImages] = useState<File[]>([]);
   const [productImageUrls, setProductImageUrls] = useState<string[]>([]);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [showFunding, setShowFunding] = useState(false);
+  const [fundingAmount, setFundingAmount] = useState(0);
+  const [isFunding, setIsFunding] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -181,6 +185,35 @@ const CreateOpportunity = () => {
     return { videoUrl, imageUrls };
   };
 
+  const handleFundCampaign = async (opportunityId: string) => {
+    if (!user?.email || fundingAmount <= 0) return;
+    
+    setIsFunding(true);
+    try {
+      const result = await initiateCampaignFunding(
+        opportunityId,
+        fundingAmount * 100, // Convert to cents
+        user.email
+      );
+      
+      if (result.success && result.payment_url) {
+        // Redirect to Paystack payment page
+        window.location.href = result.payment_url;
+      } else {
+        throw new Error(result.error || 'Failed to initiate payment');
+      }
+    } catch (error) {
+      console.error('Error funding campaign:', error);
+      toast({
+        title: "Payment Error",
+        description: "Failed to initiate payment. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsFunding(false);
+    }
+  };
+
   const onSubmit = async (data: OpportunityFormValues) => {
     if (!user) return;
     
@@ -209,12 +242,16 @@ const CreateOpportunity = () => {
       
       const createdOpportunity = await createOpportunity(newOpportunity);
       
-      toast({
-        title: "Success!",
-        description: "Your opportunity has been created.",
-      });
-      
-      navigate(`/opportunities/${createdOpportunity.id}`);
+      // Check if user wants to fund the campaign
+      if (showFunding && fundingAmount > 0) {
+        await handleFundCampaign(createdOpportunity.id);
+      } else {
+        toast({
+          title: "Success!",
+          description: "Your opportunity has been created.",
+        });
+        navigate(`/opportunities/${createdOpportunity.id}`);
+      }
     } catch (error) {
       console.error('Error creating opportunity:', error);
       toast({
@@ -558,10 +595,74 @@ const CreateOpportunity = () => {
                       )}
                     </div>
                     
+                    {/* Campaign Funding Section */}
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <CreditCard className="h-5 w-5" />
+                          Fund Your Campaign
+                        </CardTitle>
+                        <CardDescription>
+                          Add funds to your campaign budget to start paying creators
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="flex items-center justify-between p-4 border rounded-lg">
+                          <div>
+                            <p className="font-medium">Fund this campaign now?</p>
+                            <p className="text-sm text-muted-foreground">
+                              You can add funds to your campaign immediately after creation
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant={showFunding ? "default" : "outline"}
+                            onClick={() => setShowFunding(!showFunding)}
+                          >
+                            {showFunding ? "Yes, Fund Now" : "Fund Later"}
+                          </Button>
+                        </div>
+                        
+                        {showFunding && (
+                          <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+                            <div>
+                              <label className="block text-sm font-medium mb-2">
+                                Funding Amount ($)
+                              </label>
+                              <div className="relative">
+                                <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 h-4 w-4" />
+                                <Input
+                                  type="number"
+                                  placeholder="Enter amount to fund"
+                                  className="pl-8"
+                                  value={fundingAmount}
+                                  onChange={(e) => setFundingAmount(parseFloat(e.target.value) || 0)}
+                                  min={1}
+                                />
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Minimum funding amount: $1. This will be added to your campaign's current budget.
+                              </p>
+                            </div>
+                            
+                            <div className="bg-blue-50 p-3 rounded-lg">
+                              <p className="text-sm text-blue-800">
+                                <strong>Total Budget:</strong> ${form.watch('total_budget')} + 
+                                <strong> Funding:</strong> ${fundingAmount} = 
+                                <strong> Available:</strong> ${(form.watch('total_budget') || 0) + fundingAmount}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                    
                     {/* Submit button */}
                     <div className="pt-4">
-                      <Button type="submit" className="w-full" disabled={isSubmitting}>
-                        {isSubmitting ? (uploadProgress > 0 ? `Uploading... ${uploadProgress}%` : 'Creating...') : 'Create Opportunity'}
+                      <Button type="submit" className="w-full" disabled={isSubmitting || isFunding}>
+                        {isSubmitting ? (uploadProgress > 0 ? `Uploading... ${uploadProgress}%` : 'Creating...') : 
+                         isFunding ? 'Processing Payment...' :
+                         showFunding && fundingAmount > 0 ? `Create & Fund Campaign ($${fundingAmount})` : 'Create Opportunity'}
                       </Button>
                     </div>
                   </form>

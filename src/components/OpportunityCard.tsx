@@ -35,7 +35,7 @@ export interface OpportunityProps extends Partial<Opportunity> {
   created_at?: string;
   brand_id?: string;
   requirements?: string;
-  status?: 'active' | 'closed' | 'draft';
+  status?: 'active' | 'closed' | 'draft' | 'ended';
   sample_video_url?: string;
   product_images?: string[];
 }

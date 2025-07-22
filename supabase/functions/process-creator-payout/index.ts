@@ -19,7 +19,7 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     );
 
-    const { payoutId, recipientCode, creatorEmail } = await req.json();
+    const { payoutId } = await req.json();
 
     if (!payoutId) {
       return new Response(
@@ -28,10 +28,20 @@ serve(async (req) => {
       );
     }
 
-    // Get payout details
+    // Get payout details with creator profile
     const { data: payout, error: payoutError } = await supabaseClient
       .from('creator_payouts')
-      .select('*')
+      .select(`
+        *,
+        profiles!creator_payouts_creator_id_fkey (
+          full_name,
+          email,
+          bank_name,
+          bank_code,
+          account_number,
+          account_name
+        )
+      `)
       .eq('id', payoutId)
       .single();
 
@@ -49,38 +59,59 @@ serve(async (req) => {
       );
     }
 
-    const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY');
-    let finalRecipientCode = recipientCode;
-
-    // Create recipient if not provided
-    if (!finalRecipientCode && creatorEmail) {
-      const createRecipientResponse = await fetch('https://api.paystack.co/transferrecipient', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${paystackSecretKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          type: 'nuban',
-          name: `Creator ${payout.creator_id}`,
-          email: creatorEmail,
-          account_number: '0123456789', // This would come from creator profile
-          bank_code: '044', // This would also come from creator profile
-          currency: 'NGN',
+    const creatorProfile = payout.profiles;
+    if (!creatorProfile || !creatorProfile.bank_code || !creatorProfile.account_number || !creatorProfile.account_name) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Creator bank details not complete. Please update your profile with valid bank information.' 
         }),
-      });
-
-      const recipientData = await createRecipientResponse.json();
-      if (recipientData.status) {
-        finalRecipientCode = recipientData.data.recipient_code;
-      } else {
-        console.error('Failed to create recipient:', recipientData);
-        return new Response(
-          JSON.stringify({ error: 'Failed to create recipient', details: recipientData.message }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
+
+    const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY');
+
+    // Calculate Paystack transfer fee (NGN 50 for transfers up to NGN 5,000, NGN 100 for higher amounts)
+    const transferAmount = payout.amount;
+    const paystackFee = transferAmount <= 5000 ? 50 : 100;
+    const netAmount = transferAmount - paystackFee;
+
+    if (netAmount <= 0) {
+      return new Response(
+        JSON.stringify({ 
+          error: `Payout amount (₦${transferAmount}) is too low to cover transaction fees (₦${paystackFee})` 
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Create recipient with creator's bank details
+    const createRecipientResponse = await fetch('https://api.paystack.co/transferrecipient', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${paystackSecretKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        type: 'nuban',
+        name: creatorProfile.account_name,
+        email: creatorProfile.email,
+        account_number: creatorProfile.account_number,
+        bank_code: creatorProfile.bank_code,
+        currency: 'NGN',
+      }),
+    });
+
+    const recipientData = await createRecipientResponse.json();
+    if (!recipientData.status) {
+      console.error('Failed to create recipient:', recipientData);
+      return new Response(
+        JSON.stringify({ error: 'Failed to create recipient', details: recipientData.message }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const recipientCode = recipientData.data.recipient_code;
 
     // Initiate transfer
     const transferReference = `payout_${payoutId}_${Date.now()}`;
@@ -92,10 +123,10 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         source: 'balance',
-        amount: Math.round(payout.amount * 100), // Convert to kobo
-        recipient: finalRecipientCode,
+        amount: Math.round(netAmount * 100), // Convert net amount to kobo (after deducting fees)
+        recipient: recipientCode,
         reference: transferReference,
-        reason: `Creator payout for application ${payout.application_id}`,
+        reason: `Creator payout for application ${payout.application_id} (Fee: ₦${paystackFee})`,
       }),
     });
 
@@ -125,7 +156,7 @@ serve(async (req) => {
       .update({
         status: 'processing',
         paystack_reference: transferReference,
-        paystack_recipient_code: finalRecipientCode,
+        paystack_recipient_code: recipientCode,
         updated_at: new Date().toISOString(),
       })
       .eq('id', payoutId);

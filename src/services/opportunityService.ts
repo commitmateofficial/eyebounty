@@ -319,3 +319,110 @@ export const updateApplicationViewCount = async (applicationId: string, viewCoun
     throw error;
   }
 };
+
+// Campaign funding functions
+export const initiateCampaignFunding = async (
+  opportunityId: string, 
+  amount: number, 
+  email: string
+): Promise<{ success: boolean; payment_url?: string; reference?: string; error?: string }> => {
+  try {
+    const { data, error } = await supabase.functions.invoke('fund-campaign', {
+      body: { opportunityId, amount, email }
+    });
+    
+    if (error) {
+      console.error('Error initiating campaign funding:', error);
+      return { success: false, error: error.message };
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('Error invoking fund-campaign function:', error);
+    return { success: false, error: 'Failed to initiate payment' };
+  }
+};
+
+export const verifyPayment = async (reference: string) => {
+  try {
+    const { data, error } = await supabase.functions.invoke('verify-payment', {
+      body: { reference }
+    });
+    
+    if (error) {
+      console.error('Error verifying payment:', error);
+      throw error;
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('Error invoking verify-payment function:', error);
+    throw error;
+  }
+};
+
+export const processCreatorPayout = async (payoutId: string) => {
+  try {
+    const { data, error } = await supabase.functions.invoke('process-creator-payout', {
+      body: { payoutId }
+    });
+    
+    if (error) {
+      console.error('Error processing creator payout:', error);
+      throw error;
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('Error invoking process-creator-payout function:', error);
+    throw error;
+  }
+};
+
+// Fetch creator payouts
+export const fetchCreatorPayouts = async (creatorId: string) => {
+  try {
+    const { data, error } = await supabase
+      .from('creator_payouts')
+      .select(`
+        *,
+        opportunities (title, brand)
+      `)
+      .eq('creator_id', creatorId)
+      .order('created_at', { ascending: false });
+      
+    if (error) {
+      console.error('Error fetching creator payouts:', error);
+      throw error;
+    }
+    
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching creator payouts:', error);
+    throw error;
+  }
+};
+
+// Fetch campaign fundings for a brand
+export const fetchCampaignFundings = async (brandId: string) => {
+  try {
+    const { data, error } = await supabase
+      .from('campaign_fundings')
+      .select(`
+        *,
+        opportunities (title)
+      `)
+      .eq('brand_id', brandId)
+      .order('created_at', { ascending: false });
+      
+    if (error) {
+      console.error('Error fetching campaign fundings:', error);
+      throw error;
+    }
+    
+    return data || [];
+  } catch (error) {
+    console.error('Error fetching campaign fundings:', error);
+    throw error;
+  }
+};

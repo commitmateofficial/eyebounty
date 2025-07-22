@@ -249,6 +249,51 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          account_name: string | null
+          account_number: string | null
+          avatar_url: string | null
+          bank_code: string | null
+          bank_name: string | null
+          bio: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          role: string
+          updated_at: string
+        }
+        Insert: {
+          account_name?: string | null
+          account_number?: string | null
+          avatar_url?: string | null
+          bank_code?: string | null
+          bank_name?: string | null
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+          role?: string
+          updated_at?: string
+        }
+        Update: {
+          account_name?: string | null
+          account_number?: string | null
+          avatar_url?: string | null
+          bank_code?: string | null
+          bank_name?: string | null
+          bio?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          role?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

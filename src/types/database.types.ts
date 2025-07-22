@@ -13,7 +13,12 @@ export interface Opportunity {
   created_at: string;
   sample_video_url?: string;
   product_images?: string[];
-  status: 'active' | 'closed' | 'draft';
+  status: 'active' | 'closed' | 'draft' | 'ended';
+  current_budget?: number;
+  total_funded?: number;
+  total_paid_out?: number;
+  creators_worked_with?: number;
+  total_views_generated?: number;
 }
 
 export interface Application {

@@ -71,26 +71,7 @@ serve(async (req) => {
       );
     }
 
-    // Update opportunity budget
-    const { error: budgetError } = await supabaseClient
-      .from('opportunities')
-      .update({
-        current_budget: supabaseClient.rpc('increment_budget', { 
-          opportunity_id: opportunityId, 
-          amount: fundingAmount 
-        }),
-        total_funded: supabaseClient.rpc('increment_funded', { 
-          opportunity_id: opportunityId, 
-          amount: fundingAmount 
-        }),
-      })
-      .eq('id', opportunityId);
-
-    if (budgetError) {
-      console.error('Error updating opportunity budget:', budgetError);
-    }
-
-    // Actually, let's use a simpler approach with raw increment
+    // Update opportunity budget - funding sets the available budget, doesn't add to it
     const { data: currentOpportunity } = await supabaseClient
       .from('opportunities')
       .select('current_budget, total_funded')
@@ -101,7 +82,7 @@ serve(async (req) => {
       await supabaseClient
         .from('opportunities')
         .update({
-          current_budget: (currentOpportunity.current_budget || 0) + fundingAmount,
+          current_budget: (currentOpportunity.total_funded || 0) + fundingAmount,
           total_funded: (currentOpportunity.total_funded || 0) + fundingAmount,
         })
         .eq('id', opportunityId);

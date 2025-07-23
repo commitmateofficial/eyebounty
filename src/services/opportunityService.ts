@@ -426,3 +426,145 @@ export const fetchCampaignFundings = async (brandId: string) => {
     throw error;
   }
 };
+
+// Track social media views for approved applications
+export const trackApplicationViews = async (applicationId?: string): Promise<{ success: boolean; updatedCount: number; errors: string[] }> => {
+  try {
+    let query = supabase
+      .from('applications')
+      .select('id, social_media_link, platform, view_count')
+      .eq('status', 'approved')
+      .not('social_media_link', 'is', null);
+
+    // If specific application ID is provided, only track that one
+    if (applicationId) {
+      query = query.eq('id', applicationId);
+    }
+
+    const { data: applications, error } = await query;
+    
+    if (error) {
+      console.error('Error fetching approved applications:', error);
+      throw error;
+    }
+
+    if (!applications || applications.length === 0) {
+      return { success: true, updatedCount: 0, errors: [] };
+    }
+
+    const results = [];
+    const errors: string[] = [];
+
+    // Process applications in batches to avoid overwhelming the API
+    for (const app of applications) {
+      try {
+        const platform = app.platform === 'youtube' ? 'tiktok' : app.platform; // Map youtube to tiktok for now
+        const supportedPlatforms = ['tiktok', 'instagram'];
+        
+        if (!supportedPlatforms.includes(platform)) {
+          continue; // Skip unsupported platforms
+        }
+
+        const viewCount = await fetchSocialMediaViews(app.social_media_link, platform as 'tiktok' | 'instagram');
+        
+        if (viewCount > 0 && viewCount !== app.view_count) {
+          await updateApplicationViewCount(app.id, viewCount);
+          results.push({ id: app.id, oldViews: app.view_count, newViews: viewCount });
+        }
+      } catch (error) {
+        console.error(`Error tracking views for application ${app.id}:`, error);
+        errors.push(`Failed to update views for application ${app.id}: ${error}`);
+      }
+    }
+
+    return { 
+      success: true, 
+      updatedCount: results.length, 
+      errors 
+    };
+  } catch (error) {
+    console.error('Error in trackApplicationViews:', error);
+    return { 
+      success: false, 
+      updatedCount: 0, 
+      errors: [error instanceof Error ? error.message : 'Unknown error occurred'] 
+    };
+  }
+};
+
+// Track views for all approved applications in a specific opportunity
+export const trackOpportunityApplicationViews = async (opportunityId: string): Promise<{ success: boolean; updatedCount: number; errors: string[] }> => {
+  try {
+    const { data: applications, error } = await supabase
+      .from('applications')
+      .select('id, social_media_link, platform, view_count')
+      .eq('opportunity_id', opportunityId)
+      .eq('status', 'approved')
+      .not('social_media_link', 'is', null);
+    
+    if (error) {
+      console.error('Error fetching opportunity applications:', error);
+      throw error;
+    }
+
+    if (!applications || applications.length === 0) {
+      return { success: true, updatedCount: 0, errors: [] };
+    }
+
+    const results = [];
+    const errors: string[] = [];
+
+    for (const app of applications) {
+      try {
+        const platform = app.platform === 'youtube' ? 'tiktok' : app.platform;
+        const supportedPlatforms = ['tiktok', 'instagram'];
+        
+        if (!supportedPlatforms.includes(platform)) {
+          continue;
+        }
+
+        const viewCount = await fetchSocialMediaViews(app.social_media_link, platform as 'tiktok' | 'instagram');
+        
+        if (viewCount > 0 && viewCount !== app.view_count) {
+          await updateApplicationViewCount(app.id, viewCount);
+          results.push({ id: app.id, oldViews: app.view_count, newViews: viewCount });
+        }
+      } catch (error) {
+        console.error(`Error tracking views for application ${app.id}:`, error);
+        errors.push(`Failed to update views for application ${app.id}: ${error}`);
+      }
+    }
+
+    return { 
+      success: true, 
+      updatedCount: results.length, 
+      errors 
+    };
+  } catch (error) {
+    console.error('Error in trackOpportunityApplicationViews:', error);
+    return { 
+      success: false, 
+      updatedCount: 0, 
+      errors: [error instanceof Error ? error.message : 'Unknown error occurred'] 
+    };
+  }
+};
+
+// Batch track views using the edge function (more efficient for large datasets)
+export const batchTrackViews = async (options?: { opportunityId?: string; applicationId?: string }) => {
+  try {
+    const { data, error } = await supabase.functions.invoke('batch-track-views', {
+      body: options || {}
+    });
+    
+    if (error) {
+      console.error('Error in batch view tracking:', error);
+      throw error;
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('Error invoking batch-track-views function:', error);
+    throw error;
+  }
+};

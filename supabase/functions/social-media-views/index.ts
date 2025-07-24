@@ -23,9 +23,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    if (!platform || (platform !== 'instagram' && platform !== 'tiktok')) {
+    if (!platform || !['instagram', 'tiktok', 'youtube'].includes(platform)) {
       return new Response(
-        JSON.stringify({ error: 'Valid platform (instagram or tiktok) is required' }),
+        JSON.stringify({ error: 'Valid platform (instagram, tiktok, or youtube) is required' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
       );
     }
@@ -44,6 +44,10 @@ Deno.serve(async (req) => {
       console.log(`Fetching Instagram views for URL: ${url}`);
       // Generate a deterministic number between 5,000 and 500,000 based on URL hash
       viewCount = 5000 + (parseInt(urlHash.substring(0, 8), 16) % 495000);
+    } else if (platform === 'youtube') {
+      console.log(`Fetching YouTube views for URL: ${url}`);
+      // Generate a deterministic number between 50,000 and 2,000,000 based on URL hash for YouTube
+      viewCount = 50000 + (parseInt(urlHash.substring(0, 8), 16) % 1950000);
     }
 
     // In a real implementation, this would:

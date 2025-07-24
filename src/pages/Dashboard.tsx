@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { fetchBrandOpportunities, fetchApplicationsByCreator, fetchOpportunities, fetchOpportunityById, fetchApplicationsByOpportunity } from '@/services/opportunityService';
+import { fetchBrandOpportunities, fetchApplicationsByCreator, fetchOpportunities, fetchOpportunityById, fetchApplicationsByOpportunity, batchTrackViews } from '@/services/opportunityService';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SimpleVideoPlayer from '@/components/OpportunityDetail/SimpleVideoPlayer';
@@ -76,6 +76,25 @@ const Dashboard = () => {
     },
     enabled: !!userId && userRole === 'brand' && !!opportunities,
   });
+
+  // Track views for approved applications when applications tab is active
+  React.useEffect(() => {
+    if (activeTab === 'applications' && brandApplications && userRole === 'brand') {
+      const trackViews = async () => {
+        try {
+          await batchTrackViews();
+          toast({
+            title: "View tracking updated",
+            description: "Social media view counts have been refreshed for approved applications."
+          });
+        } catch (error) {
+          console.error('Error tracking views:', error);
+        }
+      };
+      
+      trackViews();
+    }
+  }, [activeTab, brandApplications, userRole, toast]);
 
   // Helper function to get opportunity titles for applications
   const getOpportunityTitle = (opportunityId: string): string => {
@@ -247,17 +266,27 @@ const Dashboard = () => {
                                 </div>
                               )}
                               
-                              <div className="text-sm text-gray-600 space-y-1">
-                                <div>Platform: {app.platform}</div>
-                                <div>Applied on {new Date(app.applied_at).toLocaleDateString()}</div>
-                                {app.social_media_link && (
-                                  <div>
-                                    <a href={app.social_media_link} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
-                                      View Original Post
-                                    </a>
-                                  </div>
-                                )}
-                              </div>
+                               <div className="text-sm text-gray-600 space-y-1">
+                                 <div>Platform: {app.platform}</div>
+                                 <div>Applied on {new Date(app.applied_at).toLocaleDateString()}</div>
+                                 {app.view_count > 0 && (
+                                   <div className="text-primary font-medium">
+                                     Views: {app.view_count.toLocaleString()}
+                                   </div>
+                                 )}
+                                 {app.status === 'approved' && app.earned_amount > 0 && (
+                                   <div className="text-green-600 font-medium">
+                                     Earned: ${app.earned_amount}
+                                   </div>
+                                 )}
+                                 {app.social_media_link && (
+                                   <div>
+                                     <a href={app.social_media_link} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                                       View Original Post
+                                     </a>
+                                   </div>
+                                 )}
+                               </div>
                               
                               <div className="mt-3">
                                 <Link to={`/opportunities/${campaignApps.opportunityId}`}>

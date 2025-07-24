@@ -121,7 +121,13 @@ const ApplyOpportunity = () => {
     if (!contentVideo || !user) return '';
     
     // Upload to Supabase Storage
-    const fileName = `${user.id}/applications/${Date.now()}-${contentVideo.name}`;
+    // Sanitize filename to remove special characters and emojis
+    const sanitizedName = contentVideo.name
+      .replace(/[^\w\s.-]/g, '') // Remove special chars and emojis
+      .replace(/\s+/g, '_')      // Replace spaces with underscores
+      .trim();
+    
+    const fileName = `${user.id}/applications/${Date.now()}-${sanitizedName}`;
     
     const { data, error } = await supabase.storage
       .from('campaign-assets')

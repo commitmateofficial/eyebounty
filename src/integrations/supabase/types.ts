@@ -294,6 +294,48 @@ export type Database = {
         }
         Relationships: []
       }
+      view_history: {
+        Row: {
+          application_id: string
+          created_at: string
+          id: string
+          opportunity_id: string
+          recorded_at: string
+          view_count: number
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          id?: string
+          opportunity_id: string
+          recorded_at?: string
+          view_count?: number
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          id?: string
+          opportunity_id?: string
+          recorded_at?: string
+          view_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "view_history_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "view_history_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webhook_events: {
         Row: {
           created_at: string

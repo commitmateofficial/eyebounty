@@ -2,11 +2,13 @@
 import React, { useState, useEffect } from 'react';
 import { fetchBrandAnalytics } from '@/services/opportunityService';
 import { useAuth } from '@/context/AuthContext';
+import { useRealtimeViewTracking } from '@/hooks/useRealtimeViewTracking';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from 'recharts';
-import { Calendar, ListChecks, Eye, Users } from 'lucide-react';
+import { Calendar, ListChecks, Eye, Users, Activity } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 const AnalyticsDashboard = () => {
   const { user } = useAuth();
@@ -19,28 +21,48 @@ const AnalyticsDashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
+  const [isRealTimeActive, setIsRealTimeActive] = useState(false);
+
+  const loadAnalytics = async () => {
+    if (!user) return;
+    
+    try {
+      setIsLoading(true);
+      const data = await fetchBrandAnalytics(user.id);
+      setAnalytics(data);
+      setLastUpdate(new Date());
+      
+      // Set the default selected campaign to the top performing one if any exist
+      if (data.campaignPerformance.length > 0 && !selectedCampaignId) {
+        setSelectedCampaignId(data.campaignPerformance[0].id);
+      }
+    } catch (err) {
+      console.error('Error loading analytics:', err);
+      setError('Failed to load analytics data. Please try again later.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Set up real-time view tracking
+  const { isTracking } = useRealtimeViewTracking({
+    intervalMs: 30000, // Track every 30 seconds
+    onUpdate: (result) => {
+      console.log('View tracking update:', result);
+      setIsRealTimeActive(true);
+      
+      // Reload analytics data when views are updated
+      if (result.success && result.updatedCount > 0) {
+        loadAnalytics();
+      }
+      
+      // Reset real-time indicator after a delay
+      setTimeout(() => setIsRealTimeActive(false), 2000);
+    }
+  });
 
   useEffect(() => {
-    const loadAnalytics = async () => {
-      if (!user) return;
-      
-      try {
-        setIsLoading(true);
-        const data = await fetchBrandAnalytics(user.id);
-        setAnalytics(data);
-        
-        // Set the default selected campaign to the top performing one if any exist
-        if (data.campaignPerformance.length > 0) {
-          setSelectedCampaignId(data.campaignPerformance[0].id);
-        }
-      } catch (err) {
-        console.error('Error loading analytics:', err);
-        setError('Failed to load analytics data. Please try again later.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     loadAnalytics();
   }, [user]);
 
@@ -81,6 +103,29 @@ const AnalyticsDashboard = () => {
 
   return (
     <div className="space-y-6">
+      {/* Real-time status indicator */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Activity className={`h-4 w-4 ${isTracking ? 'text-green-500' : 'text-gray-400'}`} />
+            <span className="text-sm font-medium">Real-time Tracking</span>
+            <Badge variant={isTracking ? 'default' : 'secondary'}>
+              {isTracking ? 'Active' : 'Inactive'}
+            </Badge>
+          </div>
+          {isRealTimeActive && (
+            <Badge variant="outline" className="animate-pulse">
+              Updating...
+            </Badge>
+          )}
+        </div>
+        {lastUpdate && (
+          <span className="text-sm text-muted-foreground">
+            Last updated: {lastUpdate.toLocaleTimeString()}
+          </span>
+        )}
+      </div>
+      
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">

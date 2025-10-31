@@ -42,7 +42,7 @@ import { ChevronLeft, LinkIcon, Upload } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 const applicationSchema = z.object({
-  platform: z.enum(["tiktok", "instagram", "youtube", "other"], {
+  platform: z.enum(["tiktok", "youtube", "other"], {
     required_error: "Please select a platform",
   }),
   social_media_link: z.string().url("Please enter a valid URL"),
@@ -359,7 +359,6 @@ const ApplyOpportunity = () => {
                             </FormControl>
                             <SelectContent>
                               <SelectItem value="tiktok">TikTok</SelectItem>
-                              <SelectItem value="instagram">Instagram Reel</SelectItem>
                               <SelectItem value="youtube">YouTube Short</SelectItem>
                               <SelectItem value="other">Other Platform</SelectItem>
                             </SelectContent>
@@ -389,7 +388,7 @@ const ApplyOpportunity = () => {
                             </div>
                           </FormControl>
                           <FormDescription>
-                            Paste the link to your post (TikTok, Instagram Reel, YouTube Short, etc.)
+                            Paste the link to your post (TikTok or YouTube Short)
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

@@ -15,3 +15,6 @@ verify_jwt = false
 
 [functions.social-media-views]
 verify_jwt = false
+
+[functions.batch-track-views]
+verify_jwt = false

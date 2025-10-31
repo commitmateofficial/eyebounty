@@ -49,10 +49,25 @@ const Dashboard = () => {
     enabled: !!userId && userRole === 'creator',
   });
 
-  // Fetch applications data for creators
+  // Fetch applications data for creators with opportunity details
   const { data: creatorApplications } = useQuery({
     queryKey: ['creatorApplications', userId],
-    queryFn: () => fetchApplicationsByCreator(userId),
+    queryFn: async () => {
+      const apps = await fetchApplicationsByCreator(userId);
+      // Fetch opportunity details for each application
+      const appsWithOpportunities = await Promise.all(
+        apps.map(async (app) => {
+          try {
+            const opportunity = await fetchOpportunityById(app.opportunity_id);
+            return { ...app, opportunity };
+          } catch (error) {
+            console.error(`Error fetching opportunity ${app.opportunity_id}:`, error);
+            return { ...app, opportunity: null };
+          }
+        })
+      );
+      return appsWithOpportunities;
+    },
     enabled: !!userId && userRole === 'creator',
   });
 
@@ -96,14 +111,14 @@ const Dashboard = () => {
     }
   }, [activeTab, brandApplications, userRole, toast]);
 
-  // Helper function to get opportunity titles for applications
-  const getOpportunityTitle = (opportunityId: string): string => {
-    if (opportunities) {
-      const opp = opportunities.find(o => o.id === opportunityId);
-      if (opp) return opp.title;
-    }
-    return 'Unknown Campaign';
-  };
+  // State for brand applications sub-tab
+  const [applicationsSubTab, setApplicationsSubTab] = useState<'pending' | 'approved'>('pending');
+  
+  // State for creator applications sub-tab
+  const [creatorAppsSubTab, setCreatorAppsSubTab] = useState<'pending' | 'approved'>('pending');
+  
+  // State for brand campaigns tab
+  const [campaignsTab, setCampaignsTab] = useState<'all' | 'no-applications'>('all');
 
   if (!user) {
     return (
@@ -173,6 +188,14 @@ const Dashboard = () => {
           <TabsContent value="opportunities" className="space-y-6">
             <h2 className="text-2xl font-semibold">My Campaigns</h2>
             
+            <Tabs value={campaignsTab} onValueChange={(v) => setCampaignsTab(v as 'all' | 'no-applications')} className="space-y-4">
+              <TabsList>
+                <TabsTrigger value="all">All Campaigns</TabsTrigger>
+                <TabsTrigger value="no-applications">No Applications Yet</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="all" className="space-y-6">
+            
             {isLoading ? (
               <div className="flex justify-center p-8">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -201,6 +224,35 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
             )}
+              </TabsContent>
+              
+              <TabsContent value="no-applications" className="space-y-6">
+                {isLoading ? (
+                  <div className="flex justify-center p-8">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                  </div>
+                ) : (() => {
+                  const campaignsWithoutApps = opportunities?.filter(opp => {
+                    const campaignApps = brandApplications?.find(ba => ba.opportunityId === opp.id);
+                    return !campaignApps || campaignApps.applications.length === 0;
+                  }) || [];
+                  
+                  return campaignsWithoutApps.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {campaignsWithoutApps.map((opp) => (
+                        <OpportunityCard key={opp.id} {...opp} />
+                      ))}
+                    </div>
+                  ) : (
+                    <Card>
+                      <CardContent className="p-6 text-center">
+                        <p className="text-gray-500">All your campaigns have received applications!</p>
+                      </CardContent>
+                    </Card>
+                  );
+                })()}
+              </TabsContent>
+            </Tabs>
           </TabsContent>
 
           <TabsContent value="applications" className="space-y-6">
@@ -217,30 +269,42 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
             ) : (
-              <div className="space-y-8">
-                {brandApplications.map((campaignApps) => (
-                  <Card key={campaignApps.opportunityId}>
-                    <CardHeader>
-                      <CardTitle>{campaignApps.opportunityTitle}</CardTitle>
-                      <div className="flex gap-4 mt-2">
+              <Tabs value={applicationsSubTab} onValueChange={(v) => setApplicationsSubTab(v as 'pending' | 'approved')} className="space-y-4">
+                <TabsList>
+                  <TabsTrigger value="pending" className="flex items-center gap-2">
+                    <Clock className="h-4 w-4" />
+                    Pending
+                  </TabsTrigger>
+                  <TabsTrigger value="approved" className="flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4" />
+                    Approved
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="pending" className="space-y-8">
+                  {brandApplications
+                    .map(campaignApps => ({
+                      ...campaignApps,
+                      applications: campaignApps.applications
+                        .filter(app => app.status === 'pending')
+                        .sort((a, b) => new Date(b.applied_at).getTime() - new Date(a.applied_at).getTime())
+                    }))
+                    .filter(campaignApps => campaignApps.applications.length > 0)
+                    .sort((a, b) => {
+                      const aLatest = new Date(a.applications[0].applied_at).getTime();
+                      const bLatest = new Date(b.applications[0].applied_at).getTime();
+                      return bLatest - aLatest;
+                    })
+                    .map((campaignApps) => (
+                    <Card key={campaignApps.opportunityId}>
+                      <CardHeader>
+                        <CardTitle>{campaignApps.opportunityTitle}</CardTitle>
                         <div className="flex items-center gap-1 text-blue-600 text-sm">
                           <Clock className="h-4 w-4" />
-                          <span>{campaignApps.applications.filter(app => app.status === 'pending').length} pending</span>
+                          <span>{campaignApps.applications.length} pending application{campaignApps.applications.length !== 1 ? 's' : ''}</span>
                         </div>
-                        <div className="flex items-center gap-1 text-green-600 text-sm">
-                          <CheckCircle className="h-4 w-4" />
-                          <span>{campaignApps.applications.filter(app => app.status === 'approved').length} approved</span>
-                        </div>
-                        <div className="flex items-center gap-1 text-red-600 text-sm">
-                          <XCircle className="h-4 w-4" />
-                          <span>{campaignApps.applications.filter(app => app.status === 'rejected').length} rejected</span>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      {campaignApps.applications.length === 0 ? (
-                        <p className="text-gray-500 text-center py-4">No applications for this campaign yet.</p>
-                      ) : (
+                      </CardHeader>
+                      <CardContent>
                         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                           {campaignApps.applications.map((app) => (
                             <div key={app.id} className="border rounded-lg p-4 space-y-4">
@@ -296,16 +360,106 @@ const Dashboard = () => {
                             </div>
                           ))}
                         </div>
-                      )}
-                    </CardContent>
-                    <CardFooter>
-                      <Link to={`/opportunities/${campaignApps.opportunityId}`} className="text-brand-600 hover:underline text-sm">
-                        View all details and manage applications
-                      </Link>
-                    </CardFooter>
-                  </Card>
-                ))}
-              </div>
+                      </CardContent>
+                      <CardFooter>
+                        <Link to={`/opportunities/${campaignApps.opportunityId}`} className="text-brand-600 hover:underline text-sm">
+                          View all details and manage applications
+                        </Link>
+                      </CardFooter>
+                    </Card>
+                  ))}
+                  {brandApplications.every(c => c.applications.filter(a => a.status === 'pending').length === 0) && (
+                    <Card>
+                      <CardContent className="p-6 text-center">
+                        <p className="text-gray-500">No pending applications.</p>
+                      </CardContent>
+                    </Card>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="approved" className="space-y-8">
+                  {brandApplications
+                    .map(campaignApps => ({
+                      ...campaignApps,
+                      applications: campaignApps.applications
+                        .filter(app => app.status === 'approved')
+                        .sort((a, b) => new Date(b.applied_at).getTime() - new Date(a.applied_at).getTime())
+                    }))
+                    .filter(campaignApps => campaignApps.applications.length > 0)
+                    .map((campaignApps) => (
+                    <Card key={campaignApps.opportunityId}>
+                      <CardHeader>
+                        <CardTitle>{campaignApps.opportunityTitle}</CardTitle>
+                        <div className="flex items-center gap-1 text-green-600 text-sm">
+                          <CheckCircle className="h-4 w-4" />
+                          <span>{campaignApps.applications.length} approved application{campaignApps.applications.length !== 1 ? 's' : ''}</span>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                          {campaignApps.applications.map((app) => (
+                            <div key={app.id} className="border rounded-lg p-4 space-y-4">
+                              <div className="flex justify-between mb-2">
+                                <h4 className="font-medium">{app.creator_name}</h4>
+                                <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">Approved</span>
+                              </div>
+                              
+                              {app.content_url && (
+                                <div className="flex justify-center">
+                                  <SimpleVideoPlayer 
+                                    src={app.content_url} 
+                                    className="rounded-lg shadow-lg"
+                                  />
+                                </div>
+                              )}
+                              
+                               <div className="text-sm text-gray-600 space-y-1">
+                                 <div>Platform: {app.platform}</div>
+                                 <div>Applied on {new Date(app.applied_at).toLocaleDateString()}</div>
+                                 {app.view_count > 0 && (
+                                   <div className="text-primary font-medium">
+                                     Views: {app.view_count.toLocaleString()}
+                                   </div>
+                                 )}
+                                 {app.earned_amount > 0 && (
+                                   <div className="text-green-600 font-medium">
+                                     Earned: ${app.earned_amount.toFixed(2)}
+                                   </div>
+                                 )}
+                                 {app.social_media_link && (
+                                   <div>
+                                     <a href={app.social_media_link} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                                       View Original Post
+                                     </a>
+                                   </div>
+                                 )}
+                               </div>
+                              
+                              <div className="mt-3">
+                                <Link to={`/opportunities/${campaignApps.opportunityId}`}>
+                                  <Button size="sm" className="w-full">View Campaign Details</Button>
+                                </Link>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                      <CardFooter>
+                        <Link to={`/opportunities/${campaignApps.opportunityId}`} className="text-brand-600 hover:underline text-sm">
+                          View all details and manage applications
+                        </Link>
+                      </CardFooter>
+                    </Card>
+                  ))}
+                  {brandApplications.every(c => c.applications.filter(a => a.status === 'approved').length === 0) && (
+                    <Card>
+                      <CardContent className="p-6 text-center">
+                        <p className="text-gray-500">No approved applications yet.</p>
+                      </CardContent>
+                    </Card>
+                  )}
+                </TabsContent>
+              </Tabs>
             )}
           </TabsContent>
 
@@ -350,19 +504,25 @@ const Dashboard = () => {
               <div className="flex justify-center p-8">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
               </div>
-            ) : allOpportunities && allOpportunities.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {allOpportunities.map((opp) => (
-                  <OpportunityCard key={opp.id} {...opp} />
-                ))}
-              </div>
-            ) : (
+            ) : (() => {
+              // Filter out opportunities the creator has already applied to
+              const appliedOpportunityIds = new Set(creatorApplications?.map(app => app.opportunity_id) || []);
+              const availableOpportunities = allOpportunities?.filter(opp => !appliedOpportunityIds.has(opp.id)) || [];
+              
+              return availableOpportunities.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {availableOpportunities.map((opp) => (
+                    <OpportunityCard key={opp.id} {...opp} />
+                  ))}
+                </div>
+              ) : (
               <Card>
                 <CardContent className="p-6 text-center">
                   <p className="text-gray-500 mb-4">No opportunities available at the moment.</p>
                 </CardContent>
               </Card>
-            )}
+              );
+            })()}
           </TabsContent>
 
           <TabsContent value="myApplications">
@@ -379,15 +539,64 @@ const Dashboard = () => {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="grid grid-cols-1 gap-4">
-                  {creatorApplications.map((application: Application) => (
-                    <ApplicationCard 
-                      key={application.id} 
-                      application={application}
-                      opportunityTitle={getOpportunityTitle(application.opportunity_id)}
-                    />
-                  ))}
-                </div>
+                <Tabs value={creatorAppsSubTab} onValueChange={(v) => setCreatorAppsSubTab(v as 'pending' | 'approved')} className="space-y-4">
+                  <TabsList>
+                    <TabsTrigger value="pending" className="flex items-center gap-2">
+                      <Clock className="h-4 w-4" />
+                      Pending
+                    </TabsTrigger>
+                    <TabsTrigger value="approved" className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4" />
+                      Approved
+                    </TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="pending" className="space-y-4">
+                    {(() => {
+                      const pendingApps = creatorApplications.filter((app: any) => app.status === 'pending');
+                      return pendingApps.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-4">
+                          {pendingApps.map((application: any) => (
+                            <ApplicationCard 
+                              key={application.id} 
+                              application={application}
+                              opportunityTitle={application.opportunity?.title || 'Campaign'}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <Card>
+                          <CardContent className="p-6 text-center">
+                            <p className="text-gray-500">No pending applications.</p>
+                          </CardContent>
+                        </Card>
+                      );
+                    })()}
+                  </TabsContent>
+                  
+                  <TabsContent value="approved" className="space-y-4">
+                    {(() => {
+                      const approvedApps = creatorApplications.filter((app: any) => app.status === 'approved');
+                      return approvedApps.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-4">
+                          {approvedApps.map((application: any) => (
+                            <ApplicationCard 
+                              key={application.id} 
+                              application={application}
+                              opportunityTitle={application.opportunity?.title || 'Campaign'}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <Card>
+                          <CardContent className="p-6 text-center">
+                            <p className="text-gray-500">No approved applications yet.</p>
+                          </CardContent>
+                        </Card>
+                      );
+                    })()}
+                  </TabsContent>
+                </Tabs>
               )}
             </div>
           </TabsContent>
@@ -415,13 +624,7 @@ const ApplicationCard = ({
   application: Application; 
   opportunityTitle?: string;
 }) => {
-  const { data: opportunity } = useQuery({
-    queryKey: ['opportunity', application.opportunity_id],
-    queryFn: () => fetchOpportunityById(application.opportunity_id),
-    enabled: !opportunityTitle
-  });
-
-  const displayTitle = opportunityTitle || opportunity?.title || 'Loading...';
+  const displayTitle = opportunityTitle || 'Campaign';
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -449,8 +652,8 @@ const ApplicationCard = ({
         <div className="text-sm">
           <div className="flex justify-between mb-2">
             <span>Platform: {application.platform}</span>
-            {application.status === 'approved' && (
-              <span className="font-medium text-green-600">${application.earned_amount} earned</span>
+            {application.status === 'approved' && application.earned_amount > 0 && (
+              <span className="font-medium text-green-600">${application.earned_amount.toFixed(2)} earned</span>
             )}
           </div>
           {application.view_count > 0 && (

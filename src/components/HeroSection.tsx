@@ -3,7 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronRight, BarChart, DollarSign, Instagram } from 'lucide-react';
+import { ChevronRight, BarChart, DollarSign, Youtube } from 'lucide-react';
 
 const HeroSection = () => {
   return (
@@ -19,7 +19,7 @@ const HeroSection = () => {
           <div className="space-y-8 animate-fade-in">
             <div>
               <div className="flex justify-center lg:justify-start gap-6 mb-6">
-                <Instagram className="h-16 w-16 text-pink-600" />
+                <Youtube className="h-16 w-16 text-red-600" />
                 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-black">
                   <path d="M9 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"></path>
                   <path d="M16 8v.56a4 4 0 0 1-4 3.44"></path>
@@ -56,10 +56,10 @@ const HeroSection = () => {
                 <span className="text-gray-700">Pay per 1,000 views</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-full bg-pink-100">
-                  <Instagram className="h-5 w-5 text-pink-600" />
+                <div className="p-2 rounded-full bg-red-100">
+                  <Youtube className="h-5 w-5 text-red-600" />
                 </div>
-                <span className="text-gray-700">Instagram Integration</span>
+                <span className="text-gray-700">YouTube Integration</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-full bg-black bg-opacity-10">

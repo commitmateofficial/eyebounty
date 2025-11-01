@@ -5,29 +5,28 @@ import Footer from '@/components/Footer';
 import HeroSection from '@/components/HeroSection';
 import HowItWorks from '@/components/HowItWorks';
 import FeaturesSection from '@/components/FeaturesSection';
-import TestimonialsSection from '@/components/TestimonialsSection';
 import CtaSection from '@/components/CtaSection';
 import OpportunityCard from '@/components/OpportunityCard';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { fetchOpportunities } from '@/services/opportunityService';
+import { fetchPublicOpportunities, fetchApplicationsByCreator } from '@/services/opportunityService';
 import { Opportunity } from '@/types/database.types';
 import { useQuery } from '@tanstack/react-query';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/context/AuthContext';
+import GradualBlur from '@/components/GradualBlur';
 
 const Index = () => {
+  const { user, userRole } = useAuth();
   const { data: opportunities, isLoading, error } = useQuery({
-    queryKey: ['opportunities', 'featured'],
+    queryKey: ['featuredCampaigns'],
     queryFn: async () => {
-      const allOpportunities = await fetchOpportunities();
-      // Prefer active opportunities; if none, fallback to latest available campaigns
-      const active = allOpportunities.filter(opp => opp.status === 'active');
-      const pool = active.length > 0 ? active : allOpportunities;
-      return pool
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 4);
+      // Use public fetch that returns 3 latest active campaigns
+      const campaigns = await fetchPublicOpportunities();
+      return campaigns;
     },
+    // Always enabled - public data
+    enabled: true,
   });
   
   return (
@@ -82,26 +81,20 @@ const Index = () => {
           </div>
         </section>
         
-        <section className="py-20 px-4 bg-white">
+        <section className="py-20 px-4 bg-white relative" style={{ position: 'relative', overflow: 'hidden' }}>
           <div className="container mx-auto">
             <div className="flex justify-between items-center mb-12">
               <div>
-                <h2 className="text-3xl md:text-4xl font-bold mb-4">Featured Opportunities</h2>
+                <h2 className="text-3xl md:text-4xl font-bold mb-4">Featured Campaigns</h2>
                 <p className="text-xl text-gray-600">
                   Browse our latest brand collaborations
                 </p>
               </div>
-              <Link to="/opportunities">
-                <Button variant="outline" className="hidden md:flex items-center gap-2">
-                  View All
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
             </div>
             
             {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                {[1, 2, 3, 4].map((i) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {[1, 2, 3].map((i) => (
                   <div key={i} className="border rounded-lg p-6">
                     <Skeleton className="h-6 w-3/4 mb-4" />
                     <Skeleton className="h-4 w-1/2 mb-2" />
@@ -115,7 +108,7 @@ const Index = () => {
                 <p className="text-red-500">Failed to load opportunities. Please try again later.</p>
               </div>
             ) : opportunities && opportunities.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {opportunities.map((opportunity) => (
                   <OpportunityCard 
                     key={opportunity.id} 
@@ -137,33 +130,81 @@ const Index = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12">
-                <p className="text-gray-500">No active opportunities available at the moment.</p>
-                <Link to="/create-opportunity" className="mt-4 inline-block">
-                  <Button>Create an Opportunity</Button>
-                </Link>
-              </div>
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {[1,2,3].map((i) => (
+                    <div key={i} className="border rounded-lg p-6 bg-white">
+                      <div className="h-6 w-3/4 bg-gray-100 rounded mb-3" />
+                      <div className="h-4 w-1/2 bg-gray-100 rounded mb-2" />
+                      <div className="h-24 w-full bg-gray-100 rounded mb-4" />
+                      <div className="flex justify-end">
+                        <div className="h-9 w-28 bg-gray-100 rounded" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-center py-8">
+                  <p className="text-gray-500">Featured campaigns will appear here once created.</p>
+                  <Link to="/create-opportunity" className="mt-4 inline-block">
+                    <Button>Create a Campaign</Button>
+                  </Link>
+                </div>
+              </>
             )}
-            
-            <div className="mt-12 text-center md:hidden">
-              <Link to="/opportunities">
-                <Button variant="outline" className="items-center gap-2">
-                  View All Opportunities
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-            </div>
           </div>
         </section>
         
         <FeaturesSection />
-        
-        <TestimonialsSection />
-        
+
+        {/* Creative section replacing testimonials */}
+        <section className="py-20 px-4 bg-gray-50">
+          <div className="container mx-auto">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">What makes EyeBounty different?</h2>
+              <p className="text-xl text-gray-600">A fresh, transparent way to collaborate — no hype, just outcomes.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-6 rounded-xl border bg-white">
+                <h3 className="font-semibold mb-2">Pay-for-performance</h3>
+                <p className="text-gray-600">Set your rate per 1,000 views. We track verified views and align incentives.</p>
+              </div>
+              <div className="p-6 rounded-xl border bg-white">
+                <h3 className="font-semibold mb-2">Simple for creators</h3>
+                <p className="text-gray-600">Apply, post, earn. Keep your style — we handle the boring parts.</p>
+              </div>
+              <div className="p-6 rounded-xl border bg-white">
+                <h3 className="font-semibold mb-2">Clear analytics</h3>
+                <p className="text-gray-600">View trends over time and understand what’s working without marketing jargon.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <CtaSection />
       </main>
       
       <Footer />
+      {/* Persistent bottom-of-viewport blur overlay */}
+      <GradualBlur
+        target="page"
+        position="bottom"
+        height="6rem"
+        strength={1.5}
+        divCount={6}
+        curve="bezier"
+        exponential={true}
+        opacity={1}
+        zIndex={2147483000}
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            background: 'linear-gradient(to top, rgba(59,130,246,0.7), rgba(59,130,246,0.0))',
+            opacity: 1,
+            pointerEvents: 'none'
+          }}
+        />
+      </GradualBlur>
     </div>
   );
 };

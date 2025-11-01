@@ -20,7 +20,7 @@ const CtaSection = () => {
             Ready to Revolutionize Your Content Marketing?
           </h2>
           <p className="text-xl mb-8 text-white/80">
-            Join thousands of brands and creators already using EyeBounty to create performance-based advertising campaigns.
+            Start building performance-based campaigns with EyeBounty. Simple, transparent, and outcomes-focused.
           </p>
           
           <div className="flex flex-col sm:flex-row justify-center gap-4">

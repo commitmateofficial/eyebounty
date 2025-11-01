@@ -22,6 +22,24 @@ export async function fetchOpportunities(): Promise<Opportunity[]> {
   return (data || []) as Opportunity[];
 }
 
+// Public opportunities for landing page (bypasses auth requirement)
+export async function fetchPublicOpportunities(): Promise<Opportunity[]> {
+  const { data, error } = await supabase
+    .from('opportunities')
+    .select('*')
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
+    .limit(3);
+
+  if (error) {
+    console.error('Error fetching public opportunities:', error);
+    // Return empty array instead of throwing to gracefully handle RLS issues
+    return [];
+  }
+
+  return (data || []) as Opportunity[];
+}
+
 export async function fetchOpportunityById(id: string): Promise<Opportunity | null> {
   const { data, error } = await supabase
     .from('opportunities')

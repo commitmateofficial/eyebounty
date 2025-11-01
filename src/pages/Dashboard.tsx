@@ -3,11 +3,12 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
-import { fetchBrandOpportunities, fetchApplicationsByCreator, fetchOpportunities, fetchOpportunityById, fetchApplicationsByOpportunity, batchTrackViews } from '@/services/opportunityService';
+import { fetchBrandOpportunities, fetchApplicationsByCreator, fetchOpportunities, fetchOpportunityById, fetchApplicationsByOpportunity, batchTrackViews, fetchBrandAnalytics } from '@/services/opportunityService';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SimpleVideoPlayer from '@/components/OpportunityDetail/SimpleVideoPlayer';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Card,
   CardContent,
@@ -27,6 +28,7 @@ import { Plus, BarChart3, Briefcase, FileText, CheckCircle, Clock, XCircle } fro
 import OpportunityCard from '@/components/OpportunityCard';
 import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 import { Application, Opportunity } from '@/types/database.types';
+import { formatCurrency } from '@/lib/utils';
 
 const Dashboard = () => {
   const { user, userRole } = useAuth();
@@ -39,6 +41,13 @@ const Dashboard = () => {
   const { data: opportunities, isLoading, error } = useQuery({
     queryKey: ['brandOpportunities', userId],
     queryFn: () => fetchBrandOpportunities(userId),
+    enabled: !!userId && userRole === 'brand',
+  });
+
+  // Fetch analytics for brand summary KPIs
+  const { data: brandAnalytics } = useQuery({
+    queryKey: ['brandAnalyticsSummary', userId],
+    queryFn: () => fetchBrandAnalytics(userId),
     enabled: !!userId && userRole === 'brand',
   });
 
@@ -119,6 +128,12 @@ const Dashboard = () => {
   
   // State for brand campaigns tab
   const [campaignsTab, setCampaignsTab] = useState<'all' | 'no-applications'>('all');
+  // Brand search states
+  const [brandSearchCampaigns, setBrandSearchCampaigns] = useState('');
+  const [brandSearchApplications, setBrandSearchApplications] = useState('');
+  // Creator search states
+  const [creatorSearchOpportunities, setCreatorSearchOpportunities] = useState('');
+  const [creatorSearchApplications, setCreatorSearchApplications] = useState('');
 
   if (!user) {
     return (
@@ -145,8 +160,65 @@ const Dashboard = () => {
   }
 
   const renderBrandDashboard = () => {
+    // Compute summary KPIs
+    const totalViews = brandAnalytics?.totalViews || 0;
+    const allApps = (brandApplications || []).flatMap(c => c.applications);
+    const totalSpent = allApps.reduce((sum, a) => sum + (a.earned_amount || 0), 0);
+    const cpcv = totalViews > 0 ? totalSpent / (totalViews / 1000) : 0;
+    const spentByOpp: Record<string, number> = {};
+    allApps.forEach(a => {
+      spentByOpp[a.opportunity_id] = (spentByOpp[a.opportunity_id] || 0) + (a.earned_amount || 0);
+    });
+    const budgetLeft = (opportunities || []).reduce((sum, o) => {
+      const funded = (o.total_funded || 0);
+      const spent = spentByOpp[o.id] || 0;
+      const left = Math.max(0, funded - spent);
+      return sum + left;
+    }, 0);
+    // 7d delta using viewsOverTime
+    const now = new Date();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const vData = (brandAnalytics?.viewsOverTime || []).filter(p => !p.campaignId);
+    const inRange = (d: Date, start: number, end: number) => d.getTime() >= start && d.getTime() < end;
+    const sumViews = (startOffsetDays: number, lenDays: number) => {
+      const end = now.getTime() - startOffsetDays * dayMs;
+      const start = end - lenDays * dayMs;
+      return vData.filter(x => inRange(new Date(x.date), start, end)).reduce((s, x) => s + x.views, 0);
+    };
+    const views7 = sumViews(0, 7);
+    const prev7 = sumViews(7, 7);
+    const delta7pct = prev7 > 0 ? ((views7 - prev7) / prev7) * 100 : 0;
     return (
       <div className="container mx-auto max-w-7xl py-8 px-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>Budget Left</CardDescription>
+              <CardTitle className="text-2xl">{formatCurrency(budgetLeft)}</CardTitle>
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>Total Views</CardDescription>
+              <CardTitle className="text-2xl">{totalViews.toLocaleString()}</CardTitle>
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>CPCV ($/1k)</CardDescription>
+              <CardTitle className="text-2xl">{cpcv.toFixed(2)}</CardTitle>
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>Views (7d)</CardDescription>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-2xl">{views7.toLocaleString()}</CardTitle>
+                <span className={`text-sm ${delta7pct >= 0 ? 'text-green-600' : 'text-red-600'}`}>{delta7pct >= 0 ? '+' : ''}{delta7pct.toFixed(0)}%</span>
+              </div>
+            </CardHeader>
+          </Card>
+        </div>
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
           <div>
             <h1 className="text-3xl font-bold">Brand Dashboard</h1>
@@ -187,6 +259,7 @@ const Dashboard = () => {
 
           <TabsContent value="opportunities" className="space-y-6">
             <h2 className="text-2xl font-semibold">My Campaigns</h2>
+            <div className="max-w-md"><Input placeholder="Search campaigns" value={brandSearchCampaigns} onChange={(e) => setBrandSearchCampaigns(e.target.value)} /></div>
             
             <Tabs value={campaignsTab} onValueChange={(v) => setCampaignsTab(v as 'all' | 'no-applications')} className="space-y-4">
               <TabsList>
@@ -208,7 +281,12 @@ const Dashboard = () => {
               </Card>
             ) : opportunities && opportunities.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {opportunities.map((opp) => (
+                {opportunities
+                  .filter(opp => {
+                    const q = brandSearchCampaigns.toLowerCase();
+                    return !q || opp.title.toLowerCase().includes(q) || (opp.status || '').toLowerCase().includes(q);
+                  })
+                  .map((opp) => (
                   <OpportunityCard key={opp.id} {...opp} />
                 ))}
               </div>
@@ -232,10 +310,14 @@ const Dashboard = () => {
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
                   </div>
                 ) : (() => {
-                  const campaignsWithoutApps = opportunities?.filter(opp => {
+                  let campaignsWithoutApps = opportunities?.filter(opp => {
                     const campaignApps = brandApplications?.find(ba => ba.opportunityId === opp.id);
                     return !campaignApps || campaignApps.applications.length === 0;
                   }) || [];
+                  if (brandSearchCampaigns) {
+                    const q = brandSearchCampaigns.toLowerCase();
+                    campaignsWithoutApps = campaignsWithoutApps.filter(opp => opp.title.toLowerCase().includes(q) || (opp.status || '').toLowerCase().includes(q));
+                  }
                   
                   return campaignsWithoutApps.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -257,6 +339,7 @@ const Dashboard = () => {
 
           <TabsContent value="applications" className="space-y-6">
             <h2 className="text-2xl font-semibold">Applications</h2>
+            <div className="max-w-md"><Input placeholder="Search applications (campaign, creator, status)" value={brandSearchApplications} onChange={(e) => setBrandSearchApplications(e.target.value)} /></div>
             
             {isLoadingApplications ? (
               <div className="flex justify-center p-8">
@@ -285,8 +368,16 @@ const Dashboard = () => {
                   {brandApplications
                     .map(campaignApps => ({
                       ...campaignApps,
+                      applications: campaignApps.applications.filter(app => {
+                        const q = brandSearchApplications.toLowerCase();
+                        const creator = (app.creator_name || '').toLowerCase();
+                        const status = (app.status || '').toLowerCase();
+                        return (!q || creator.includes(q) || status.includes(q)) && app.status === 'pending';
+                      })
+                    }))
+                    .map(campaignApps => ({
+                      ...campaignApps,
                       applications: campaignApps.applications
-                        .filter(app => app.status === 'pending')
                         .sort((a, b) => new Date(b.applied_at).getTime() - new Date(a.applied_at).getTime())
                     }))
                     .filter(campaignApps => campaignApps.applications.length > 0)
@@ -340,7 +431,7 @@ const Dashboard = () => {
                                  )}
                                  {app.status === 'approved' && app.earned_amount > 0 && (
                                    <div className="text-green-600 font-medium">
-                                     Earned: ${app.earned_amount}
+                                     Earned: {formatCurrency(app.earned_amount)}
                                    </div>
                                  )}
                                  {app.social_media_link && (
@@ -381,8 +472,16 @@ const Dashboard = () => {
                   {brandApplications
                     .map(campaignApps => ({
                       ...campaignApps,
+                      applications: campaignApps.applications.filter(app => {
+                        const q = brandSearchApplications.toLowerCase();
+                        const creator = (app.creator_name || '').toLowerCase();
+                        const status = (app.status || '').toLowerCase();
+                        return (!q || creator.includes(q) || status.includes(q)) && app.status === 'approved';
+                      })
+                    }))
+                    .map(campaignApps => ({
+                      ...campaignApps,
                       applications: campaignApps.applications
-                        .filter(app => app.status === 'approved')
                         .sort((a, b) => new Date(b.applied_at).getTime() - new Date(a.applied_at).getTime())
                     }))
                     .filter(campaignApps => campaignApps.applications.length > 0)
@@ -423,7 +522,7 @@ const Dashboard = () => {
                                  )}
                                  {app.earned_amount > 0 && (
                                    <div className="text-green-600 font-medium">
-                                     Earned: ${app.earned_amount.toFixed(2)}
+                                     Earned: {formatCurrency(app.earned_amount)}
                                    </div>
                                  )}
                                  {app.social_media_link && (
@@ -500,6 +599,7 @@ const Dashboard = () => {
                 <Button variant="outline">View All Opportunities</Button>
               </Link>
             </div>
+            <div className="max-w-md"><Input placeholder="Search opportunities" value={creatorSearchOpportunities} onChange={(e) => setCreatorSearchOpportunities(e.target.value)} /></div>
             {isLoadingAllOpportunities ? (
               <div className="flex justify-center p-8">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -507,7 +607,11 @@ const Dashboard = () => {
             ) : (() => {
               // Filter out opportunities the creator has already applied to
               const appliedOpportunityIds = new Set(creatorApplications?.map(app => app.opportunity_id) || []);
-              const availableOpportunities = allOpportunities?.filter(opp => !appliedOpportunityIds.has(opp.id)) || [];
+              const availableOpportunities = (allOpportunities?.filter(opp => !appliedOpportunityIds.has(opp.id)) || [])
+                .filter(opp => {
+                  const q = creatorSearchOpportunities.toLowerCase();
+                  return !q || opp.title.toLowerCase().includes(q) || (opp.status || '').toLowerCase().includes(q);
+                });
               
               return availableOpportunities.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -528,6 +632,7 @@ const Dashboard = () => {
           <TabsContent value="myApplications">
             <div className="space-y-4">
               <h3 className="text-xl font-semibold mb-4">My Applications</h3>
+              <div className="max-w-md"><Input placeholder="Search my applications (campaign, status, platform)" value={creatorSearchApplications} onChange={(e) => setCreatorSearchApplications(e.target.value)} /></div>
               
               {!creatorApplications || creatorApplications.length === 0 ? (
                 <Card>
@@ -553,7 +658,15 @@ const Dashboard = () => {
                   
                   <TabsContent value="pending" className="space-y-4">
                     {(() => {
-                      const pendingApps = creatorApplications.filter((app: any) => app.status === 'pending');
+                      const pendingApps = creatorApplications
+                        .filter((app: any) => app.status === 'pending')
+                        .filter((app: any) => {
+                          const q = creatorSearchApplications.toLowerCase();
+                          const title = (app.opportunity?.title || '').toLowerCase();
+                          const status = (app.status || '').toLowerCase();
+                          const platform = (app.platform || '').toLowerCase();
+                          return !q || title.includes(q) || status.includes(q) || platform.includes(q);
+                        });
                       return pendingApps.length > 0 ? (
                         <div className="grid grid-cols-1 gap-4">
                           {pendingApps.map((application: any) => (
@@ -576,7 +689,15 @@ const Dashboard = () => {
                   
                   <TabsContent value="approved" className="space-y-4">
                     {(() => {
-                      const approvedApps = creatorApplications.filter((app: any) => app.status === 'approved');
+                      const approvedApps = creatorApplications
+                        .filter((app: any) => app.status === 'approved')
+                        .filter((app: any) => {
+                          const q = creatorSearchApplications.toLowerCase();
+                          const title = (app.opportunity?.title || '').toLowerCase();
+                          const status = (app.status || '').toLowerCase();
+                          const platform = (app.platform || '').toLowerCase();
+                          return !q || title.includes(q) || status.includes(q) || platform.includes(q);
+                        });
                       return approvedApps.length > 0 ? (
                         <div className="grid grid-cols-1 gap-4">
                           {approvedApps.map((application: any) => (
@@ -653,7 +774,7 @@ const ApplicationCard = ({
           <div className="flex justify-between mb-2">
             <span>Platform: {application.platform}</span>
             {application.status === 'approved' && application.earned_amount > 0 && (
-              <span className="font-medium text-green-600">${application.earned_amount.toFixed(2)} earned</span>
+              <span className="font-medium text-green-600">{formatCurrency(application.earned_amount)} earned</span>
             )}
           </div>
           {application.view_count > 0 && (

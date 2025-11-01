@@ -29,12 +29,6 @@ const CtaSection = () => {
                 Sign Up for Free
               </Button>
             </Link>
-            <Link to="/demo">
-              <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10 w-full sm:w-auto">
-                Request a Demo
-                <ExternalLink className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
           </div>
           
           <p className="mt-6 text-sm text-white/60">

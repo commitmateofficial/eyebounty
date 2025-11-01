@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
         console.log(`Processing application ${app.id} - Platform: ${app.platform}, URL: ${app.social_media_link}`);
 
         const platform = (app.platform || '').toLowerCase();
-        const supportedPlatforms = ['tiktok', 'instagram', 'youtube'];
+        const supportedPlatforms = ['tiktok', 'youtube'];
 
         if (!supportedPlatforms.includes(platform)) {
           console.log(`Skipping unsupported platform: ${app.platform}`);

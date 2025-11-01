@@ -27,7 +27,7 @@ export interface Application {
   creator_id: string;
   creator_name: string;
   content_url: string;
-  platform: 'tiktok' | 'instagram' | 'youtube' | 'other';
+  platform: 'tiktok' | 'youtube';
   status: 'pending' | 'approved' | 'rejected';
   view_count: number;
   earned_amount: number;

@@ -69,6 +69,8 @@ serve(async (req) => {
     }
 
     const reference = `campaign_${opportunityId}_${Date.now()}`;
+    const usdToKesRate = Number(Deno.env.get('USD_TO_KES') ?? '130');
+    const amountKes = Math.round(Number(amount) * usdToKesRate);
 
     const paystackResponse = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
@@ -78,14 +80,15 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         email,
-        amount: Math.round(amount * 100), // Convert to cents (KES uses cents like NGN kobo)
+        amount: Math.round(amountKes * 100), // Convert KES to smallest unit
         reference,
         callback_url: `${req.headers.get('origin')}/dashboard?payment=success`,
         currency: 'KES', // Kenyan Shilling
         metadata: {
           opportunity_id: opportunityId,
           brand_id: user.id,
-          funding_amount: amount,
+          funding_amount_usd: amount,
+          funding_amount_kes: amountKes,
         },
       }),
     });

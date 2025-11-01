@@ -71,19 +71,9 @@ serve(async (req) => {
 
     const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY');
 
-    // Calculate Paystack transfer fee (NGN 50 for transfers up to NGN 5,000, NGN 100 for higher amounts)
-    const transferAmount = payout.amount;
-    const paystackFee = transferAmount <= 5000 ? 50 : 100;
-    const netAmount = transferAmount - paystackFee;
-
-    if (netAmount <= 0) {
-      return new Response(
-        JSON.stringify({ 
-          error: `Payout amount (₦${transferAmount}) is too low to cover transaction fees (₦${paystackFee})` 
-        }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    // Convert payout amount (assumed USD) to KES using env or default 130
+    const usdToKesRate = Number(Deno.env.get('USD_TO_KES') ?? '130');
+    const amountKes = Math.max(0, Math.round(Number(payout.amount) * usdToKesRate));
 
     // Create recipient with creator's bank details
     const createRecipientResponse = await fetch('https://api.paystack.co/transferrecipient', {
@@ -98,7 +88,7 @@ serve(async (req) => {
         email: creatorProfile.email,
         account_number: creatorProfile.account_number,
         bank_code: creatorProfile.bank_code,
-        currency: 'NGN',
+        currency: 'KES',
       }),
     });
 
@@ -123,10 +113,10 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         source: 'balance',
-        amount: Math.round(netAmount * 100), // Convert net amount to kobo (after deducting fees)
+        amount: Math.round(amountKes * 100), // Convert KES to cents
         recipient: recipientCode,
         reference: transferReference,
-        reason: `Creator payout for application ${payout.application_id} (Fee: ₦${paystackFee})`,
+        reason: `Creator payout for application ${payout.application_id}`,
       }),
     });
 

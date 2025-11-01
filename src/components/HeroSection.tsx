@@ -3,7 +3,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronRight, BarChart, DollarSign, Youtube } from 'lucide-react';
+import { ChevronRight, BarChart, DollarSign } from 'lucide-react';
+import youtubeImg from '@/assets/youtube.png';
+import tiktokImg from '@/assets/tik-tok.png';
 
 const HeroSection = () => {
   return (
@@ -19,34 +21,16 @@ const HeroSection = () => {
           <div className="space-y-8 animate-fade-in">
             <div>
               <div className="flex justify-center lg:justify-start gap-6 mb-6">
-                <Youtube className="h-16 w-16 text-red-600" />
-                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-16 w-16 text-black">
-                  <path d="M9 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"></path>
-                  <path d="M16 8v.56a4 4 0 0 1-4 3.44"></path>
-                  <path d="M16 6.08c0-3.29-1.52-6.08-6-6.08-.34 0-.75.25-.75 1s.41.75.75.75c.97 0 1.37.21 1.86.5 1.43.91 1.12 5.14 1.12 5.14"></path>
-                  <path d="M12 12c0 1.66 1.34 3 3 3s3-1.34 3-3s-1.34-3-3-3c-.63 0-1.2.2-1.69.53"></path>
-                  <path d="M19 12c0 3.31-2.69 6-6 6s-6-2.69-6-6c0-2 .98-3.77 2.48-4.86"></path>
-                </svg>
+                <img src={youtubeImg} alt="YouTube" className="h-16 w-16 object-contain" />
+                <img src={tiktokImg} alt="TikTok" className="h-16 w-16 object-contain" />
               </div>
               <h1 className="mb-6 text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
                 Connect Brands with <span className="text-brand-600">Creators</span> that Drive Results
               </h1>
-              <p className="text-xl md:text-2xl text-gray-600">
-                Performance-based advertising where everyone wins. Pay only for real engagement.
-              </p>
+              <HeroRoleSwitcher />
             </div>
             
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Link to="/register">
-                <Button size="lg" className="gap-2">
-                  Get Started
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link to="/how-it-works">
-                <Button size="lg" variant="outline">Learn How It Works</Button>
-              </Link>
-            </div>
+            {/* Role-based CTA renders below via HeroRoleSwitcher; remove redundant static CTAs */}
             
             <div className="flex flex-wrap gap-8 pt-4">
               <div className="flex items-center gap-2">
@@ -57,19 +41,13 @@ const HeroSection = () => {
               </div>
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-full bg-red-100">
-                  <Youtube className="h-5 w-5 text-red-600" />
+                  <img src={youtubeImg} alt="YouTube" className="h-5 w-5 object-contain" />
                 </div>
                 <span className="text-gray-700">YouTube Integration</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-full bg-black bg-opacity-10">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-black">
-                    <path d="M9 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"></path>
-                    <path d="M16 8v.56a4 4 0 0 1-4 3.44"></path>
-                    <path d="M16 6.08c0-3.29-1.52-6.08-6-6.08-.34 0-.75.25-.75 1s.41.75.75.75c.97 0 1.37.21 1.86.5 1.43.91 1.12 5.14 1.12 5.14"></path>
-                    <path d="M12 12c0 1.66 1.34 3 3 3s3-1.34 3-3s-1.34-3-3-3c-.63 0-1.2.2-1.69.53"></path>
-                    <path d="M19 12c0 3.31-2.69 6-6 6s-6-2.69-6-6c0-2 .98-3.77 2.48-4.86"></path>
-                  </svg>
+                  <img src={tiktokImg} alt="TikTok" className="h-5 w-5 object-contain" />
                 </div>
                 <span className="text-gray-700">TikTok Integration</span>
               </div>
@@ -124,3 +102,51 @@ const HeroSection = () => {
 };
 
 export default HeroSection;
+
+const HeroRoleSwitcher = () => {
+  const [role, setRole] = React.useState<'brand' | 'creator'>('brand');
+  const subcopy = role === 'brand'
+    ? 'Acquire customers with pay-per-1k-views campaigns that scale. Transparent performance, zero fluff.'
+    : 'Monetize your short-form content. Get paid per 1,000 views, tracked automatically.';
+  const primaryCta = role === 'brand' ? (
+    <Link to="/create-opportunity">
+      <Button size="lg" className="gap-2">
+        Create a Campaign
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </Link>
+  ) : (
+    <Link to="/opportunities">
+      <Button size="lg" className="gap-2">
+        Find Opportunities
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </Link>
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="inline-flex items-center rounded-full border p-1 bg-white shadow-sm">
+        <button
+          onClick={() => setRole('brand')}
+          className={`px-4 py-1 text-sm rounded-full ${role === 'brand' ? 'bg-brand-600 text-white' : 'text-gray-700'}`}
+        >
+          I'm a Brand
+        </button>
+        <button
+          onClick={() => setRole('creator')}
+          className={`px-4 py-1 text-sm rounded-full ${role === 'creator' ? 'bg-brand-600 text-white' : 'text-gray-700'}`}
+        >
+          I'm a Creator
+        </button>
+      </div>
+      <p className="text-xl md:text-2xl text-gray-600">{subcopy}</p>
+      <div className="flex flex-col sm:flex-row gap-4">
+        {primaryCta}
+        <Link to="/how-it-works">
+          <Button size="lg" variant="outline">Learn How It Works</Button>
+        </Link>
+      </div>
+    </div>
+  );
+};

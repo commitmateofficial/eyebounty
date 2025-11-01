@@ -230,8 +230,7 @@ export async function fetchBrandAnalytics(brandId: string): Promise<{
     throw appError;
   }
 
-  // Calculate total views and applications
-  const totalViews = (applications || []).reduce((sum, app) => sum + (app.view_count || 0), 0);
+  // Calculate total applications
   const totalApplications = (applications || []).length;
 
   // Calculate performance by campaign
@@ -262,7 +261,7 @@ export async function fetchBrandAnalytics(brandId: string): Promise<{
     // Fallback to empty array if history fetch fails
   }
 
-  // Process historical data into daily aggregations
+  // Process historical data into daily aggregations (absolute counts per day per campaign)
   const viewsOverTime: { date: string; views: number; campaignId?: string }[] = [];
   const dailyViews: { [date: string]: { [campaignId: string]: number } } = {};
 
@@ -287,32 +286,35 @@ export async function fetchBrandAnalytics(brandId: string): Promise<{
     });
   }
 
-  // Convert daily aggregations to chart data
-  Object.keys(dailyViews).sort().forEach(date => {
+  // Convert absolute per-day campaign totals to INCREMENTS to avoid double counting
+  const sortedDates = Object.keys(dailyViews).sort();
+  const prevByCampaign: Record<string, number> = {};
+  const latestByCampaign: Record<string, number> = {};
+  sortedDates.forEach(date => {
     const dayData = dailyViews[date];
-    
-    // Calculate total views for this day across all campaigns
-    const totalDayViews = Object.values(dayData).reduce((sum: number, views: number) => sum + views, 0);
-    
-    if (totalDayViews > 0) {
-      viewsOverTime.push({
-        date,
-        views: totalDayViews
-      });
-    }
-    
-    // Add individual campaign data points
+    let totalDayIncrement = 0;
     Object.keys(dayData).forEach(campaignId => {
-      const campaignViews = dayData[campaignId];
-      if (campaignViews > 0) {
-        viewsOverTime.push({
-          date,
-          views: campaignViews,
-          campaignId
-        });
+      const current = dayData[campaignId] || 0;
+      const prev = prevByCampaign[campaignId] ?? 0;
+      const inc = Math.max(0, current - prev);
+      if (inc > 0) {
+        // per-campaign incremental point
+        viewsOverTime.push({ date, views: inc, campaignId });
       }
+      totalDayIncrement += inc;
+      prevByCampaign[campaignId] = Math.max(prev, current);
+      latestByCampaign[campaignId] = current;
     });
+    if (totalDayIncrement > 0) {
+      // total incremental point for this day
+      viewsOverTime.push({ date, views: totalDayIncrement });
+    }
   });
+
+  // Prefer total views derived from latest view_history per opportunity if available
+  const totalViewsFromHistory = Object.values(latestByCampaign).reduce((s, v) => s + (v || 0), 0);
+  const totalViewsFallback = (applications || []).reduce((sum, app) => sum + (app.view_count || 0), 0);
+  const totalViews = totalViewsFromHistory > 0 ? totalViewsFromHistory : totalViewsFallback;
 
   return {
     totalViews,
@@ -322,7 +324,7 @@ export async function fetchBrandAnalytics(brandId: string): Promise<{
   };
 }
 
-export const fetchSocialMediaViews = async (url: string, platform: 'instagram' | 'tiktok') => {
+export const fetchSocialMediaViews = async (url: string, platform: 'tiktok' | 'youtube') => {
   try {
     const { data, error } = await supabase.functions.invoke('social-media-views', {
       body: { url, platform }

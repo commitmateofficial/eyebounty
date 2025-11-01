@@ -27,9 +27,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
-import { fetchApplicationsByCreator, fetchOpportunityById } from '@/services/opportunityService';
+import { fetchApplicationsByCreator, fetchOpportunityById, fetchBrandOpportunities, fetchBrandAnalytics } from '@/services/opportunityService';
 import { Upload, User, Edit, TrendingUp, DollarSign, BarChart4, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import OpportunityCard from '@/components/OpportunityCard';
 import { Application, Opportunity } from '@/types/database.types';
 
 // Define an extended Application type that includes opportunity data
@@ -46,6 +47,9 @@ const Profile = () => {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [searchBrandCampaigns, setSearchBrandCampaigns] = useState('');
+  const [searchCreatorApps, setSearchCreatorApps] = useState('');
+  const [searchBrandAnalytics, setSearchBrandAnalytics] = useState('');
 
   // Fetch creator applications with opportunities
   const { data: applications } = useQuery({
@@ -80,6 +84,34 @@ const Profile = () => {
       setAvatarUrl(user.user_metadata?.avatar_url || null);
     }
   }, [user]);
+
+  // Fetch brand opportunities when viewing profile as brand
+  const { data: brandOpportunities, isLoading: isLoadingBrandOpps } = useQuery({
+    queryKey: ['brandProfileOpportunities', user?.id],
+    queryFn: () => fetchBrandOpportunities(user!.id),
+    enabled: !!user && userRole === 'brand',
+  });
+
+  const { data: brandAnalytics } = useQuery({
+    queryKey: ['brandAnalyticsProfile', user?.id],
+    queryFn: () => fetchBrandAnalytics(user!.id),
+    enabled: !!user && userRole === 'brand',
+  });
+
+  const brandOpportunityIds = (brandOpportunities || []).map(o => o.id);
+  const { data: brandApplications } = useQuery({
+    queryKey: ['brandApplicationsProfile', user?.id, brandOpportunityIds],
+    queryFn: async () => {
+      if (!user || userRole !== 'brand' || brandOpportunityIds.length === 0) return [] as Application[];
+      const { data, error } = await supabase
+        .from('applications')
+        .select('*')
+        .in('opportunity_id', brandOpportunityIds);
+      if (error) throw error;
+      return (data || []) as Application[];
+    },
+    enabled: !!user && userRole === 'brand' && brandOpportunityIds.length > 0,
+  });
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -306,54 +338,35 @@ const Profile = () => {
                         <TabsTrigger value="earnings">Earnings</TabsTrigger>
                       </TabsList>
                       
-                      <TabsContent value="overview" className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="bg-gray-50 p-4 rounded-lg">
-                            <div className="flex items-center gap-2 mb-2">
-                              <BarChart4 className="h-5 w-5 text-amber-500" />
-                              <h3 className="font-medium">Total Views</h3>
-                            </div>
-                            <p className="text-2xl font-bold">{totalViews.toLocaleString()}</p>
-                          </div>
-                          
-                          <div className="bg-gray-50 p-4 rounded-lg">
-                            <div className="flex items-center gap-2 mb-2">
-                              <DollarSign className="h-5 w-5 text-green-500" />
-                              <h3 className="font-medium">Total Earnings</h3>
-                            </div>
-                            <p className="text-2xl font-bold">${totalEarnings.toLocaleString()}</p>
-                          </div>
-                          
-                          <div className="bg-gray-50 p-4 rounded-lg">
-                            <div className="flex items-center gap-2 mb-2">
-                              <CheckCircle className="h-5 w-5 text-brand-500" />
-                              <h3 className="font-medium">Approved Content</h3>
-                            </div>
-                            <p className="text-2xl font-bold">{approvedApplications.length}</p>
-                          </div>
-                          
-                          <div className="bg-gray-50 p-4 rounded-lg">
-                            <div className="flex items-center gap-2 mb-2">
-                              <Clock className="h-5 w-5 text-blue-500" />
-                              <h3 className="font-medium">Pending Applications</h3>
-                            </div>
-                            <p className="text-2xl font-bold">{pendingApplications.length}</p>
-                          </div>
+                      <TabsContent value="overview" className="space-y-4">
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2"><BarChart4 className="h-4 w-4 text-amber-500" /><span className="font-medium">Total Views:</span> <span>{totalViews.toLocaleString()}</span></div>
+                          <div className="flex items-center gap-2"><DollarSign className="h-4 w-4 text-green-500" /><span className="font-medium">Total Earnings:</span> <span>${totalEarnings.toLocaleString()}</span></div>
+                          <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-brand-500" /><span className="font-medium">Approved Content:</span> <span>{approvedApplications.length}</span></div>
+                          <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-blue-500" /><span className="font-medium">Pending Applications:</span> <span>{pendingApplications.length}</span></div>
                         </div>
                       </TabsContent>
                       
                       <TabsContent value="applications">
                         <div className="space-y-4">
                           <h3 className="font-medium text-lg mb-2">Your Applications</h3>
-                          
+                          <Input placeholder="Search applications" value={searchCreatorApps} onChange={(e) => setSearchCreatorApps(e.target.value)} />
                           {applications && applications.length > 0 ? (
                             <div className="space-y-4">
-                              {applications.map((app) => (
-                                <ApplicationCard 
-                                  key={app.id} 
-                                  application={app} 
-                                />
-                              ))}
+                              {applications
+                                .filter(app => {
+                                  const q = searchCreatorApps.toLowerCase();
+                                  const title = app.opportunity?.title?.toLowerCase() || '';
+                                  const status = (app.status || '').toLowerCase();
+                                  const platform = (app.platform || '').toLowerCase();
+                                  return !q || title.includes(q) || status.includes(q) || platform.includes(q);
+                                })
+                                .map((app) => (
+                                  <ApplicationCard 
+                                    key={app.id} 
+                                    application={app} 
+                                  />
+                                ))}
                             </div>
                           ) : (
                             <div className="text-center py-8">
@@ -402,28 +415,85 @@ const Profile = () => {
                     </Tabs>
                   ) : (
                     <Tabs defaultValue="overview">
-                      <TabsList className="grid grid-cols-3 mb-6">
+                      <TabsList className="grid grid-cols-4 mb-6">
                         <TabsTrigger value="overview">Overview</TabsTrigger>
+                        <TabsTrigger value="analytics">Analytics</TabsTrigger>
                         <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
                         <TabsTrigger value="spend">Spend</TabsTrigger>
                       </TabsList>
                       
                       <TabsContent value="overview">
-                        <div className="text-center py-12">
-                          <p className="text-gray-500 mb-4">Brand analytics will be available once you have active campaigns.</p>
-                          <Button onClick={() => navigate('/create-opportunity')}>
-                            Create New Campaign
-                          </Button>
-                        </div>
+                        {brandOpportunities && brandOpportunities.length > 0 ? (
+                          <div className="text-center py-12">
+                            <p className="text-gray-700 mb-4">You have {brandOpportunities.length} campaign{brandOpportunities.length !== 1 ? 's' : ''}.</p>
+                            <div className="flex justify-center gap-3">
+                              <Button variant="outline" onClick={() => navigate('/dashboard')}>Open Brand Dashboard</Button>
+                              <Button onClick={() => navigate('/create-opportunity')}>Create Another Campaign</Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            <p className="text-gray-500 mb-4">Brand analytics will be available once you have active campaigns.</p>
+                            <Button onClick={() => navigate('/create-opportunity')}>
+                              Create New Campaign
+                            </Button>
+                          </div>
+                        )}
                       </TabsContent>
                       
-                      <TabsContent value="campaigns">
-                        <div className="text-center py-12">
-                          <p className="text-gray-500 mb-4">You haven't created any campaigns yet.</p>
-                          <Button onClick={() => navigate('/create-opportunity')}>
-                            Create New Campaign
-                          </Button>
+                      <TabsContent value="analytics" className="space-y-4">
+                        <div className="mb-4">
+                          <Input placeholder="Search campaigns" value={searchBrandAnalytics} onChange={(e) => setSearchBrandAnalytics(e.target.value)} />
                         </div>
+                        {(() => {
+                          const q = (searchBrandAnalytics || '').toLowerCase();
+                          const perf = brandAnalytics?.campaignPerformance || [];
+                          const filteredPerf = perf.filter(c => !q || c.title.toLowerCase().includes(q));
+                          const filteredIds = new Set(filteredPerf.map(c => c.id));
+                          const totalViewsSel = filteredPerf.reduce((s, c) => s + (c.views || 0), 0);
+                          const campaignsCountSel = filteredPerf.length;
+                          const avgViewsSel = campaignsCountSel > 0 ? Math.round(totalViewsSel / campaignsCountSel) : 0;
+                          const totalApplicationsSel = filteredPerf.reduce((s, c) => s + (c.applications || 0), 0);
+                          const totalSpendSel = (brandApplications || [])
+                            .filter(a => filteredIds.has(a.opportunity_id))
+                            .reduce((s, a) => s + (a.earned_amount || 0), 0);
+                          return (
+                            <div className="space-y-2">
+                              <div><span className="font-medium">Total Views:</span> <span>{totalViewsSel.toLocaleString()}</span></div>
+                              <div><span className="font-medium">Campaigns:</span> <span>{campaignsCountSel}</span></div>
+                              <div><span className="font-medium">Avg Views per Campaign:</span> <span>{avgViewsSel.toLocaleString()}</span></div>
+                              <div><span className="font-medium">Total Applications:</span> <span>{totalApplicationsSel.toLocaleString()}</span></div>
+                              <div><span className="font-medium">Total Spend:</span> <span>${totalSpendSel.toLocaleString()}</span></div>
+                            </div>
+                          );
+                        })()}
+                      </TabsContent>
+
+                      <TabsContent value="campaigns">
+                        <div className="mb-4">
+                          <Input placeholder="Search campaigns" value={searchBrandCampaigns} onChange={(e) => setSearchBrandCampaigns(e.target.value)} />
+                        </div>
+                        {isLoadingBrandOpps ? (
+                          <div className="text-center py-12 text-gray-500">Loading campaigns...</div>
+                        ) : brandOpportunities && brandOpportunities.length > 0 ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {brandOpportunities
+                              .filter(opp => {
+                                const q = searchBrandCampaigns.toLowerCase();
+                                return !q || opp.title.toLowerCase().includes(q) || (opp.status || '').toLowerCase().includes(q);
+                              })
+                              .map((opp) => (
+                                <OpportunityCard key={opp.id} {...opp} />
+                              ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-12">
+                            <p className="text-gray-500 mb-4">You haven't created any campaigns yet.</p>
+                            <Button onClick={() => navigate('/create-opportunity')}>
+                              Create New Campaign
+                            </Button>
+                          </div>
+                        )}
                       </TabsContent>
                       
                       <TabsContent value="spend">

@@ -83,6 +83,9 @@ const CreateOpportunity = () => {
       tags: '',
     },
   });
+  const watchRate = form.watch('payment_rate');
+  const watchBudget = form.watch('total_budget');
+  const estimatedViews = Math.max(0, Math.floor(((watchBudget || 0) / Math.max(1, watchRate || 1)) * 1000));
 
   const addTag = () => {
     const tag = tagInput.trim();
@@ -192,7 +195,7 @@ const CreateOpportunity = () => {
     try {
       const result = await initiateCampaignFunding(
         opportunityId,
-        fundingAmount * 100, // Convert to cents
+        fundingAmount, // Send dollars from frontend
         user.email
       );
       
@@ -424,13 +427,17 @@ const CreateOpportunity = () => {
                                 <Input type="number" className="pl-8" {...field} />
                               </div>
                             </FormControl>
-                            <FormDescription>
-                              Maximum a creator can earn
-                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
+                    </div>
+
+                    {/* Estimated reach */}
+                    <div className="rounded-md border p-4 bg-gray-50">
+                      <div className="text-sm text-gray-600">Estimated reach</div>
+                      <div className="text-2xl font-semibold">{estimatedViews.toLocaleString()} views</div>
+                      <div className="text-xs text-gray-500 mt-1">Based on payment rate and total budget</div>
                     </div>
                     
                     {/* Template video upload */}

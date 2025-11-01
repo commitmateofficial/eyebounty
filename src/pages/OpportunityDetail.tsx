@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { DollarSign, Users, Edit, ChevronLeft, Eye, Clock, CheckCircle, XCircle, ExternalLink } from 'lucide-react';
 import MediaSection from '@/components/OpportunityDetail/MediaSection';
 import SimpleVideoPlayer from '@/components/OpportunityDetail/SimpleVideoPlayer';
+import { formatCurrency } from '@/lib/utils';
 
 const OpportunityDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -227,7 +228,7 @@ const OpportunityDetail = () => {
                   <DollarSign className="h-5 w-5 text-gray-500" />
                   <div>
                     <p className="text-sm text-gray-500">Payment Rate</p>
-                    <p className="font-medium">${opportunity.payment_rate} per 1,000 views</p>
+                    <p className="font-medium">{formatCurrency(opportunity.payment_rate)} per 1,000 views</p>
                   </div>
                 </div>
                 
@@ -235,7 +236,7 @@ const OpportunityDetail = () => {
                   <DollarSign className="h-5 w-5 text-gray-500" />
                   <div>
                     <p className="text-sm text-gray-500">Total Budget</p>
-                    <p className="font-medium">${opportunity.total_budget.toLocaleString()}</p>
+                    <p className="font-medium">{formatCurrency(opportunity.total_budget)}</p>
                   </div>
                 </div>
                 
@@ -243,7 +244,7 @@ const OpportunityDetail = () => {
                   <Users className="h-5 w-5 text-gray-500" />
                   <div>
                     <p className="text-sm text-gray-500">Maximum Per Creator</p>
-                    <p className="font-medium">${opportunity.cap_per_creator.toLocaleString()}</p>
+                    <p className="font-medium">{formatCurrency(opportunity.cap_per_creator)}</p>
                   </div>
                 </div>
               </CardContent>
@@ -271,7 +272,7 @@ const OpportunityDetail = () => {
             <CardFooter>
               {userRole === 'creator' && !isOwner && (
                 hasApplied ? (
-                  <Button disabled className="w-full sm:w-auto">
+                  <Button disabled>
                     Already Applied
                   </Button>
                 ) : (
@@ -420,7 +421,7 @@ const OpportunityDetail = () => {
                           <div className="text-sm">
                             <div className="flex justify-between text-gray-500">
                               <span>Views: {app.view_count.toLocaleString()}</span>
-                              <span className="font-medium text-green-600">${app.earned_amount} earned</span>
+                              <span className="font-medium text-green-600">{formatCurrency(app.earned_amount)} earned</span>
                             </div>
                           </div>
                         </div>

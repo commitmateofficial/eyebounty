@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from 'recharts';
 import { Calendar, ListChecks, Eye, Users, Activity } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
 
 const AnalyticsDashboard = () => {
   const { user } = useAuth();
@@ -23,6 +24,12 @@ const AnalyticsDashboard = () => {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [isRealTimeActive, setIsRealTimeActive] = useState(false);
+  const [views7, setViews7] = useState(0);
+  const [prev7, setPrev7] = useState(0);
+  const [views28, setViews28] = useState(0);
+  const [prev28, setPrev28] = useState(0);
+  const [platformCohort, setPlatformCohort] = useState<{ platform: string; views: number; share: number }[]>([]);
+  const [topCreators, setTopCreators] = useState<{ name: string; views: number }[]>([]);
 
   const loadAnalytics = async () => {
     if (!user) return;
@@ -65,6 +72,71 @@ const AnalyticsDashboard = () => {
   useEffect(() => {
     loadAnalytics();
   }, [user]);
+
+  // Derive comparisons and cohorts when analytics loads
+  useEffect(() => {
+    if (!analytics) return;
+
+    // Compute 7/28 day comparisons
+    const now = new Date();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const inRange = (d: Date, start: number, end: number) => d.getTime() >= start && d.getTime() < end;
+    const sumViews = (startOffsetDays: number, lenDays: number) => {
+      const end = now.getTime() - startOffsetDays * dayMs;
+      const start = end - lenDays * dayMs;
+      return analytics.viewsOverTime
+        .filter(x => !x.campaignId && inRange(new Date(x.date), start, end))
+        .reduce((s, x) => s + x.views, 0);
+    };
+    const v7 = sumViews(0, 7);
+    const p7 = sumViews(7, 7);
+    const v28 = sumViews(0, 28);
+    const p28 = sumViews(28, 28);
+    setViews7(v7); setPrev7(p7); setViews28(v28); setPrev28(p28);
+
+    // Fetch applications for platform and creators cohort
+    const oppIds = analytics.campaignPerformance.map(c => c.id);
+    if (oppIds.length === 0) {
+      setPlatformCohort([]);
+      setTopCreators([]);
+      return;
+    }
+    (async () => {
+      const { data: apps, error } = await supabase
+        .from('applications')
+        .select('creator_name, platform, view_count, opportunity_id')
+        .in('opportunity_id', oppIds);
+      if (error || !apps) {
+        setPlatformCohort([]);
+        setTopCreators([]);
+        return;
+      }
+
+      // Platform cohort by total views
+      const byPlatform: Record<string, number> = {};
+      apps.forEach(a => {
+        const p = (a.platform || 'unknown').toLowerCase();
+        byPlatform[p] = (byPlatform[p] || 0) + (a.view_count || 0);
+      });
+      const total = Object.values(byPlatform).reduce((s, v) => s + v, 0) || 1;
+      const cohort = Object.entries(byPlatform)
+        .map(([platform, views]) => ({ platform, views, share: Math.round((views / total) * 100) }))
+        .sort((a, b) => b.views - a.views);
+      setPlatformCohort(cohort);
+
+      // Top decile creators by views
+      const byCreator: Record<string, number> = {};
+      apps.forEach(a => {
+        const n = a.creator_name || 'Unknown';
+        byCreator[n] = (byCreator[n] || 0) + (a.view_count || 0);
+      });
+      const creators = Object.entries(byCreator)
+        .map(([name, views]) => ({ name, views }))
+        .sort((a, b) => b.views - a.views);
+      const decileCount = Math.max(1, Math.floor(creators.length * 0.1));
+      setTopCreators(creators.slice(0, decileCount));
+    })();
+  }, [analytics]);
 
   const getFilteredTimeData = () => {
     if (!analytics) return [];
@@ -270,6 +342,50 @@ const AnalyticsDashboard = () => {
                 )}
               </ul>
             </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Platform Cohort and Top Creators */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Platform Cohort</CardTitle>
+            <CardDescription>Share of total views by platform</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {platformCohort.length === 0 ? (
+              <div className="text-sm text-muted-foreground">No platform data yet</div>
+            ) : (
+              <ul className="space-y-2">
+                {platformCohort.map((p) => (
+                  <li key={p.platform} className="flex items-center justify-between">
+                    <span className="capitalize">{p.platform}</span>
+                    <span className="text-sm text-muted-foreground">{p.views.toLocaleString()} • {p.share}%</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Top Creators (Top 10%)</CardTitle>
+            <CardDescription>By total views across your campaigns</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {topCreators.length === 0 ? (
+              <div className="text-sm text-muted-foreground">No creator performance data yet</div>
+            ) : (
+              <ul className="space-y-2">
+                {topCreators.map((c) => (
+                  <li key={c.name} className="flex items-center justify-between">
+                    <span className="truncate max-w-[60%]">{c.name}</span>
+                    <span className="text-sm text-muted-foreground">{c.views.toLocaleString()} views</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -21,9 +21,10 @@ const Index = () => {
     queryKey: ['opportunities', 'featured'],
     queryFn: async () => {
       const allOpportunities = await fetchOpportunities();
-      // Filter for active opportunities, sort by creation date (newest first), and get the first 4
-      return allOpportunities
-        .filter(opp => opp.status === 'active')
+      // Prefer active opportunities; if none, fallback to latest available campaigns
+      const active = allOpportunities.filter(opp => opp.status === 'active');
+      const pool = active.length > 0 ? active : allOpportunities;
+      return pool
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, 4);
     },
@@ -36,7 +37,50 @@ const Index = () => {
       <main className="flex-grow">
         <HeroSection />
         
+        {/* Outcomes & Trust */}
+        <section className="py-12 px-4 bg-gray-50">
+          <div className="container mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="p-4 rounded-lg border bg-white">
+                <p className="text-sm text-gray-500">Avg CPCV ($/1k views)</p>
+                <p className="text-2xl font-bold">$4.20</p>
+              </div>
+              <div className="p-4 rounded-lg border bg-white">
+                <p className="text-sm text-gray-500">Time to first creator</p>
+                <p className="text-2xl font-bold"><span className="align-middle">24h</span></p>
+              </div>
+              <div className="p-4 rounded-lg border bg-white">
+                <p className="text-sm text-gray-500">Creator earnings (per 1k)</p>
+                <p className="text-2xl font-bold">$5.00</p>
+              </div>
+              <div className="p-4 rounded-lg border bg-white">
+                <p className="text-sm text-gray-500">Lower CAC vs. paid social</p>
+                <p className="text-2xl font-bold">45%</p>
+              </div>
+            </div>
+            <div className="mt-6 text-center text-gray-500 text-sm">
+              Backed by recent campaigns. Results vary by industry.
+            </div>
+          </div>
+        </section>
+        
         <HowItWorks />
+        
+        {/* ROI & Earnings Estimators */}
+        <section className="py-16 px-4 bg-white">
+          <div className="container mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="p-6 rounded-lg border">
+              <h3 className="text-xl font-semibold mb-2">ROI Calculator (Brands)</h3>
+              <p className="text-sm text-gray-600 mb-4">Estimate cost and reach</p>
+              <EstimatorBrand />
+            </div>
+            <div className="p-6 rounded-lg border">
+              <h3 className="text-xl font-semibold mb-2">Earnings Estimator (Creators)</h3>
+              <p className="text-sm text-gray-600 mb-4">Estimate earnings per 1,000 views</p>
+              <EstimatorCreator />
+            </div>
+          </div>
+        </section>
         
         <section className="py-20 px-4 bg-white">
           <div className="container mx-auto">
@@ -120,6 +164,78 @@ const Index = () => {
       </main>
       
       <Footer />
+    </div>
+  );
+};
+
+const EstimatorBrand = () => {
+  const [rate, setRate] = useState<number>(5);
+  const [budget, setBudget] = useState<number>(1000);
+  const estimatedViews = rate > 0 ? Math.floor((budget / rate) * 1000) : 0;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-sm text-gray-600">Payment rate ($ / 1k views)</label>
+          <input
+            type="number"
+            value={rate}
+            min={1}
+            step={0.1}
+            onChange={(e) => setRate(parseFloat(e.target.value || '0'))}
+            className="mt-1 w-full border rounded px-3 py-2"
+          />
+        </div>
+        <div>
+          <label className="text-sm text-gray-600">Budget ($)</label>
+          <input
+            type="number"
+            value={budget}
+            min={1}
+            step={1}
+            onChange={(e) => setBudget(parseFloat(e.target.value || '0'))}
+            className="mt-1 w-full border rounded px-3 py-2"
+          />
+        </div>
+      </div>
+      <div className="text-sm text-gray-700">Estimated reach</div>
+      <div className="text-2xl font-semibold">{estimatedViews.toLocaleString()} views</div>
+    </div>
+  );
+};
+
+const EstimatorCreator = () => {
+  const [rate, setRate] = useState<number>(5);
+  const [views, setViews] = useState<number>(10000);
+  const earnings = rate * (views / 1000);
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-sm text-gray-600">Payment rate ($ / 1k views)</label>
+          <input
+            type="number"
+            value={rate}
+            min={1}
+            step={0.1}
+            onChange={(e) => setRate(parseFloat(e.target.value || '0'))}
+            className="mt-1 w-full border rounded px-3 py-2"
+          />
+        </div>
+        <div>
+          <label className="text-sm text-gray-600">Expected views</label>
+          <input
+            type="number"
+            value={views}
+            min={0}
+            step={100}
+            onChange={(e) => setViews(parseFloat(e.target.value || '0'))}
+            className="mt-1 w-full border rounded px-3 py-2"
+          />
+        </div>
+      </div>
+      <div className="text-sm text-gray-700">Estimated earnings</div>
+      <div className="text-2xl font-semibold">${earnings.toFixed(2)}</div>
     </div>
   );
 };

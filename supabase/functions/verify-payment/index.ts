@@ -61,7 +61,21 @@ serve(async (req) => {
 
     const paymentData = verifyData.data;
     const opportunityId = paymentData.metadata.opportunity_id;
-    const fundingAmount = paymentData.amount / 100; // Convert from kobo to naira
+    const usdToKesRate = Number(Deno.env.get('USD_TO_KES') ?? '130');
+    const currency: string = (paymentData.currency || '').toUpperCase();
+    const amountBase = Number(paymentData.amount) / 100; // In currency's smallest unit
+
+    // Prefer USD amount from metadata if provided during initialization
+    const metadataUsd = Number(paymentData.metadata?.funding_amount_usd);
+    const metadataKes = Number(paymentData.metadata?.funding_amount_kes);
+
+    let fundingAmountUsd = Number.isFinite(metadataUsd) && metadataUsd > 0
+      ? metadataUsd
+      : (currency === 'KES' && Number.isFinite(amountBase))
+        ? Number((amountBase / usdToKesRate).toFixed(2))
+        : Number.isFinite(amountBase)
+          ? amountBase
+          : 0;
 
     // Update funding record to success
     const { error: updateError } = await supabaseClient
@@ -92,8 +106,8 @@ serve(async (req) => {
       await supabaseClient
         .from('opportunities')
         .update({
-          current_budget: (currentOpportunity.total_funded || 0) + fundingAmount,
-          total_funded: (currentOpportunity.total_funded || 0) + fundingAmount,
+          current_budget: (currentOpportunity.current_budget || 0) + fundingAmountUsd,
+          total_funded: (currentOpportunity.total_funded || 0) + fundingAmountUsd,
         })
         .eq('id', opportunityId);
     }
@@ -102,7 +116,7 @@ serve(async (req) => {
       JSON.stringify({
         success: true,
         message: 'Payment verified and campaign funded successfully',
-        amount: fundingAmount,
+        amount: fundingAmountUsd,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

@@ -14,7 +14,7 @@ import { Opportunity } from '@/types/database.types';
 import { useQuery } from '@tanstack/react-query';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
-import GradualBlur from '@/components/GradualBlur';
+import SplashCursor from '@/components/SplashCursor';
 
 const Index = () => {
   const { user, userRole } = useAuth();
@@ -184,27 +184,22 @@ const Index = () => {
       </main>
       
       <Footer />
-      {/* Persistent bottom-of-viewport blur overlay */}
-      <GradualBlur
-        target="page"
-        position="bottom"
-        height="6rem"
-        strength={1.5}
-        divCount={6}
-        curve="bezier"
-        exponential={true}
-        opacity={1}
-        zIndex={2147483000}
-      >
-        <div
-          className="absolute inset-0"
-          style={{
-            background: 'linear-gradient(to top, rgba(59,130,246,0.7), rgba(59,130,246,0.0))',
-            opacity: 1,
-            pointerEvents: 'none'
-          }}
-        />
-      </GradualBlur>
+      <SplashCursor />
+      {/* Persistent bottom-of-viewport blue gradient overlay */}
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: '4rem',
+          background: 'linear-gradient(to top, rgba(59, 130, 246, 0.5), rgba(59, 130, 246, 0))',
+          backdropFilter: 'blur(6px)',
+          WebkitBackdropFilter: 'blur(6px)',
+          pointerEvents: 'none',
+          zIndex: 9998
+        }}
+      />
     </div>
   );
 };

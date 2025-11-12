@@ -527,3 +527,57 @@ export const trackApplicationViews = async (applicationId?: string): Promise<{ s
 export const trackOpportunityApplicationViews = async (opportunityId: string): Promise<{ success: boolean; updatedCount: number; errors: string[] }> => {
   return batchTrackViews(opportunityId, undefined);
 };
+
+// Request payout for an application
+export const requestPayout = async (applicationId: string, payoutMethod: 'bank' | 'mpesa'): Promise<{ success: boolean; payout?: any; error?: string }> => {
+  try {
+    const { data, error } = await supabase.functions.invoke('request-payout', {
+      body: { applicationId, payoutMethod }
+    });
+
+    if (error) {
+      console.error('Error requesting payout:', error);
+      return { success: false, error: error.message || 'Failed to request payout' };
+    }
+
+    if (!data.success) {
+      return { success: false, error: data.error || 'Failed to request payout' };
+    }
+
+    return { success: true, payout: data.payout };
+  } catch (error) {
+    console.error('Error invoking request-payout function:', error);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error occurred' 
+    };
+  }
+};
+
+// Fetch creator payouts
+export const fetchCreatorPayouts = async (creatorId: string) => {
+  const { data, error } = await supabase
+    .from('creator_payouts')
+    .select(`
+      *,
+      applications!creator_payouts_application_id_fkey (
+        id,
+        content_url,
+        view_count,
+        earned_amount
+      ),
+      opportunities!creator_payouts_opportunity_id_fkey (
+        title,
+        brand
+      )
+    `)
+    .eq('creator_id', creatorId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching creator payouts:', error);
+    throw error;
+  }
+
+  return data;
+};

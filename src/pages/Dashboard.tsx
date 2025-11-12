@@ -27,6 +27,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Plus, BarChart3, Briefcase, FileText, CheckCircle, Clock, XCircle } from 'lucide-react';
 import OpportunityCard from '@/components/OpportunityCard';
 import AnalyticsDashboard from '@/components/AnalyticsDashboard';
+import CreatorEarnings from '@/components/CreatorEarnings';
 import { Application, Opportunity } from '@/types/database.types';
 import { formatCurrency } from '@/lib/utils';
 
@@ -586,11 +587,16 @@ const Dashboard = () => {
           </Link>
         </div>
 
-        <Tabs defaultValue="opportunities" className="space-y-6">
-          <TabsList className="grid w-full md:w-auto md:inline-grid grid-cols-2">
+        <Tabs defaultValue="earnings" className="space-y-6">
+          <TabsList className="grid w-full md:w-auto md:inline-grid grid-cols-3">
+            <TabsTrigger value="earnings">Earnings</TabsTrigger>
             <TabsTrigger value="opportunities">Opportunities</TabsTrigger>
             <TabsTrigger value="myApplications">My Applications</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="earnings">
+            <CreatorEarnings creatorId={userId} applications={creatorApplications || []} />
+          </TabsContent>
 
           <TabsContent value="opportunities" className="space-y-6">
             <div className="flex justify-between items-center">

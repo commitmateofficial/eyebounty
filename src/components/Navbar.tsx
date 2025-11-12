@@ -66,26 +66,29 @@ const Navbar = () => {
 
   return (
     <div className="relative">
-      <BubbleMenu
-        logo={
-          <Link to="/" className="flex items-center gap-2">
-            <Eye className="h-6 w-6 text-brand-600" />
-            <span className="font-bold text-xl text-gray-900">EyeBounty</span>
-          </Link>
-        }
-        items={menuItems}
-        menuAriaLabel="Toggle navigation"
-        menuBg="#ffffff"
-        menuContentColor="#111111"
-        useFixedPosition={false}
-        animationEase="back.out(1.5)"
-        animationDuration={0.5}
-        staggerDelay={0.12}
-      />
+      {/* Only show BubbleMenu (logo and hamburger) when user is NOT logged in */}
+      {!user && (
+        <BubbleMenu
+          logo={
+            <Link to="/" className="flex items-center gap-2">
+              <Eye className="h-6 w-6 text-brand-600" />
+              <span className="font-bold text-xl text-gray-900">EyeBounty</span>
+            </Link>
+          }
+          items={menuItems}
+          menuAriaLabel="Toggle navigation"
+          menuBg="#ffffff"
+          menuContentColor="#111111"
+          useFixedPosition={false}
+          animationEase="back.out(1.5)"
+          animationDuration={0.5}
+          staggerDelay={0.12}
+        />
+      )}
       
-      {/* User menu - positioned on the right, before the menu button */}
+      {/* User menu - positioned on the right when logged in */}
       {user && (
-        <div className="fixed top-8 right-24 z-[10001] pointer-events-auto">
+        <div className="fixed top-8 right-8 z-[10001] pointer-events-auto">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button 
@@ -107,6 +110,9 @@ const Navbar = () => {
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link to="/dashboard">Dashboard</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/opportunities">Browse Opportunities</Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/profile">Profile</Link>

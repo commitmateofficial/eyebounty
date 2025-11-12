@@ -39,7 +39,9 @@ serve(async (req) => {
           bank_name,
           bank_code,
           account_number,
-          account_name
+          account_name,
+          mpesa_phone_number,
+          mpesa_name
         )
       `)
       .eq('id', payoutId)
@@ -60,13 +62,27 @@ serve(async (req) => {
     }
 
     const creatorProfile = payout.profiles;
-    if (!creatorProfile || !creatorProfile.bank_code || !creatorProfile.account_number || !creatorProfile.account_name) {
-      return new Response(
-        JSON.stringify({ 
-          error: 'Creator bank details not complete. Please update your profile with valid bank information.' 
-        }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    const payoutMethod = payout.payout_method || 'bank';
+
+    // Validate payout details based on method
+    if (payoutMethod === 'bank') {
+      if (!creatorProfile || !creatorProfile.bank_code || !creatorProfile.account_number || !creatorProfile.account_name) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Creator bank details not complete. Please update your profile with valid bank information.' 
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    } else if (payoutMethod === 'mpesa') {
+      if (!creatorProfile || !creatorProfile.mpesa_phone_number || !creatorProfile.mpesa_name) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Creator M-Pesa details not complete. Please update your profile with valid M-Pesa information.' 
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY');
@@ -75,21 +91,32 @@ serve(async (req) => {
     const usdToKesRate = Number(Deno.env.get('USD_TO_KES') ?? '130');
     const amountKes = Math.max(0, Math.round(Number(payout.amount) * usdToKesRate));
 
-    // Create recipient with creator's bank details
+    // Create recipient with creator's details based on payout method
+    const recipientPayload = payoutMethod === 'mpesa' 
+      ? {
+          type: 'mobile_money',
+          name: creatorProfile.mpesa_name,
+          email: creatorProfile.email,
+          account_number: creatorProfile.mpesa_phone_number,
+          bank_code: 'mpesa', // Paystack's code for M-Pesa
+          currency: 'KES',
+        }
+      : {
+          type: 'nuban',
+          name: creatorProfile.account_name,
+          email: creatorProfile.email,
+          account_number: creatorProfile.account_number,
+          bank_code: creatorProfile.bank_code,
+          currency: 'KES',
+        };
+
     const createRecipientResponse = await fetch('https://api.paystack.co/transferrecipient', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${paystackSecretKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        type: 'nuban',
-        name: creatorProfile.account_name,
-        email: creatorProfile.email,
-        account_number: creatorProfile.account_number,
-        bank_code: creatorProfile.bank_code,
-        currency: 'KES',
-      }),
+      body: JSON.stringify(recipientPayload),
     });
 
     const recipientData = await createRecipientResponse.json();

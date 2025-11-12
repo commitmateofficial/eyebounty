@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import OpportunityCard from '@/components/OpportunityCard';
-import { fetchOpportunities } from '@/services/opportunityService';
+import { fetchOpportunities, fetchApplicationsByCreator } from '@/services/opportunityService';
 import { Opportunity } from '@/types/database.types';
 import { useQuery } from '@tanstack/react-query';
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ import {
   CommandItem,
 } from "@/components/ui/command";
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 
 const Opportunities = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -38,10 +39,18 @@ const Opportunities = () => {
   const [tagSearchTerm, setTagSearchTerm] = useState('');
   
   const navigate = useNavigate();
+  const { user, userRole } = useAuth();
   
   const { data: opportunities, isLoading, error } = useQuery({
     queryKey: ['opportunities'],
     queryFn: fetchOpportunities,
+  });
+
+  // Fetch creator's applications to filter out already applied opportunities
+  const { data: creatorApplications } = useQuery({
+    queryKey: ['creatorApplications', user?.id],
+    queryFn: () => fetchApplicationsByCreator(user!.id),
+    enabled: !!user && userRole === 'creator',
   });
   
   useEffect(() => {
@@ -55,7 +64,17 @@ const Opportunities = () => {
   const filterOpportunities = () => {
     if (!opportunities) return [];
     
+    // Get list of opportunity IDs the creator has already applied to
+    const appliedOpportunityIds = new Set(
+      creatorApplications?.map(app => app.opportunity_id) || []
+    );
+    
     return opportunities.filter(opportunity => {
+      // For creators, filter out opportunities they've already applied to
+      if (user && userRole === 'creator' && appliedOpportunityIds.has(opportunity.id)) {
+        return false;
+      }
+      
       const matchesSearch = 
         opportunity.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
         opportunity.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -250,7 +269,11 @@ const Opportunities = () => {
           ) : (
             <div className="text-center py-12">
               <h3 className="text-xl font-semibold mb-2">No opportunities found</h3>
-              <p className="text-gray-600 mb-6">Try adjusting your search or filters</p>
+              <p className="text-gray-600 mb-6">
+                {user && userRole === 'creator' 
+                  ? "You've already applied to all matching opportunities, or try adjusting your filters"
+                  : "Try adjusting your search or filters"}
+              </p>
               <Button 
                 onClick={() => {
                   setSearchTerm('');

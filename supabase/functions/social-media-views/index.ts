@@ -54,9 +54,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    if (!platform || !['tiktok', 'youtube'].includes(platform)) {
+    if (!platform || !['tiktok', 'youtube', 'facebook'].includes(platform)) {
       return new Response(
-        JSON.stringify({ error: 'Valid platform (tiktok or youtube) is required' }),
+        JSON.stringify({ error: 'Valid platform (tiktok, youtube, or facebook) is required' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
       );
     }
@@ -73,6 +73,11 @@ Deno.serve(async (req) => {
       } else if (platform === 'tiktok') {
         console.log(`Fetching TikTok views for URL: ${url}`);
         const result = await fetchTikTokViews(url);
+        viewCount = result.views;
+        method = result.method;
+      } else if (platform === 'facebook') {
+        console.log(`Fetching Facebook views for URL: ${url}`);
+        const result = await fetchFacebookViews(url);
         viewCount = result.views;
         method = result.method;
       }
@@ -227,6 +232,65 @@ async function fetchTikTokViews(url: string): Promise<{ views: number; method: s
   }
 
   throw new Error('Unable to fetch TikTok views');
+}
+
+// Facebook Reels / video view fetching (best-effort scraping)
+async function fetchFacebookViews(url: string): Promise<{ views: number; method: string }> {
+  try {
+    // Normalize to web URL; many mobile/app links redirect correctly
+    const headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Accept-Language': 'en-US,en;q=0.9',
+    };
+
+    const response = await fetch(url, { headers });
+
+    if (!response.ok) {
+      console.log('Facebook: non-OK status', response.status);
+      throw new Error('Facebook responded with non-OK status');
+    }
+
+    const html = await response.text();
+
+    // Common patterns for Reels / videos view counts
+    const patterns = [
+      // JSON-like patterns
+      /"video_view_count":(\d+)/i,
+      /"playCount":(\d+)/i,
+      /"viewCount":(\d+)/i,
+      // Text patterns like "123,456 Views" or "1.2K views"
+      /([\d,.]+)\s+Views?/i,
+      /([\d,.]+)\s+views?/i,
+      /([\d.]+[KMB])\s+Views?/i,
+      /([\d.]+[KMB])\s+views?/i,
+    ];
+
+    for (const pattern of patterns) {
+      const match = html.match(pattern);
+      if (!match) continue;
+
+      let raw = match[1].toString().replace(/,/g, '');
+
+      // Handle abbreviations like 1.2K / 3.4M / 1B
+      if (/[KMB]/i.test(raw)) {
+        const n = parseFloat(raw);
+        if (raw.toUpperCase().includes('K')) raw = String(n * 1_000);
+        else if (raw.toUpperCase().includes('M')) raw = String(n * 1_000_000);
+        else if (raw.toUpperCase().includes('B')) raw = String(n * 1_000_000_000);
+      }
+
+      const views = parseInt(raw, 10);
+      if (!Number.isNaN(views) && views >= 0) {
+        console.log(`Facebook: Found ${views} views using pattern ${pattern}`);
+        return { views, method: 'facebook_scraping' };
+      }
+    }
+
+    throw new Error('No Facebook view count patterns matched');
+  } catch (error) {
+    console.error('Facebook scraping error:', error);
+    throw new Error('Unable to fetch Facebook views');
+  }
 }
 
 // Instagram view fetching (including Reels)

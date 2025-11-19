@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import HeroSection from '@/components/HeroSection';
+import HeroCanvas from '@/components/HeroCanvas';
 import HowItWorks from '@/components/HowItWorks';
 import FeaturesSection from '@/components/FeaturesSection';
 import CtaSection from '@/components/CtaSection';
@@ -34,7 +34,7 @@ const Index = () => {
       <Navbar />
       
       <main className="flex-grow">
-        <HeroSection />
+        <HeroCanvas />
         
         {/* Outcomes & Trust */}
         <section className="py-12 px-4 bg-gray-50">

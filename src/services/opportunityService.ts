@@ -342,7 +342,7 @@ export async function fetchBrandAnalytics(brandId: string): Promise<{
   };
 }
 
-export const fetchSocialMediaViews = async (url: string, platform: 'tiktok' | 'youtube') => {
+export const fetchSocialMediaViews = async (url: string, platform: 'tiktok' | 'youtube' | 'facebook') => {
   try {
     const { data, error } = await supabase.functions.invoke('social-media-views', {
       body: { url, platform }
@@ -435,30 +435,6 @@ export const processCreatorPayout = async (payoutId: string) => {
     return data;
   } catch (error) {
     console.error('Error invoking process-creator-payout function:', error);
-    throw error;
-  }
-};
-
-// Fetch creator payouts
-export const fetchCreatorPayouts = async (creatorId: string) => {
-  try {
-    const { data, error } = await supabase
-      .from('creator_payouts')
-      .select(`
-        *,
-        opportunities (title, brand)
-      `)
-      .eq('creator_id', creatorId)
-      .order('created_at', { ascending: false });
-      
-    if (error) {
-      console.error('Error fetching creator payouts:', error);
-      throw error;
-    }
-    
-    return data || [];
-  } catch (error) {
-    console.error('Error fetching creator payouts:', error);
     throw error;
   }
 };
